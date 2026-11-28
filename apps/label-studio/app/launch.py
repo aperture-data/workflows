@@ -7,7 +7,7 @@ from uuid import uuid4
 
 
 from aperturedb.CommonLibrary import create_connector
-from aperturedb_workflows.wf_argparse import ArgumentParser
+from aperturedb_workflows.wf_argparse import ArgumentParser, validate_string
 from aperturedb_workflows.status_tools import StatusUpdater, WorkflowStatus
 from enum import Enum as PyEnum
 
@@ -181,6 +181,21 @@ def main(args):
     set_state(LabelStudioPhase.FINISHED, completeness=100, wf_status=WorkflowStatus.STOPPING)
     spec.finish_spec()
 
+def add_credential_argument(parser, name, help_text, *, required=False):
+    # The workflow parser logs environment defaults during string validation.
+    # Read these defaults directly and redact the final argument summary.
+    dest = name.replace("-", "_")
+    legacy_env = dest.upper()
+    workflow_env = f"WF_{legacy_env}"
+    default = os.environ.get(workflow_env, os.environ.get(legacy_env)) or None
+    parser.envars_used.add(workflow_env)
+    parser.hidden_args.add(dest)
+    parser.parser.add_argument(
+        f"--{name}", type=validate_string, default=default,
+        required=required and default is None, help=help_text,
+    )
+
+
 def get_args():
     obj = ArgumentParser(support_legacy_envars=True)
 
@@ -199,9 +214,9 @@ def get_args():
     obj.add_argument("--label-studio-url-path",type=str,default=None,
             help="Path to host label studio on other than /. Supply full external path: eg. http://localhost:8888/labelstudio ")
     # login options
-    obj.add_argument("--label-studio-token",type=str,default=None, help="User token for label studio")
+    add_credential_argument(obj, "label-studio-token", "User token for label studio")
     obj.add_argument("--label-studio-user",type=str,default=None,required=True, help="User for label studio")
-    obj.add_argument("--label-studio-password",type=str,default=None,required=True, help="User password for label studio")
+    add_credential_argument(obj, "label-studio-password", "User password for label studio", required=True)
     obj.add_argument("--label-studio-handle-untagged",type=bool,default=False,
             help="Enables code to allow import of images without dimension properties")
 
