@@ -1,0 +1,38 @@
+services:
+  database:
+    image: aperturedata/aperturedb-standalone:${APERTUREDB_VERSION:-1.0.0}
+
+  legacy:
+    # Used only to generate an authentic disposable project from the previous schema.
+    image: aperturedata/label-studio@sha256:220dbffe00b140a396fe627cf1ce69e0d90b834374b38ed99dfbb30bfac471d3
+    working_dir: /tmp
+    entrypoint: ["/bin/bash", "-eu", "-c"]
+    environment:
+      LABEL_STUDIO_BASE_DATA_DIR: /fixture/legacy
+      DJANGO_SETTINGS_MODULE: core.settings.label_studio
+      PYTHONPATH: /label-studio/label_studio
+      COLLECT_ANALYTICS: "false"
+      SENTRY_DSN: ""
+    volumes: &mounts
+      - fixture:/fixture
+      - .:/checks:ro
+
+  candidate:
+    image: ${LABEL_STUDIO_IMAGE:?set LABEL_STUDIO_IMAGE to the built workflow image}
+    working_dir: /tmp
+    entrypoint: ["/bin/bash", "-eu", "-c"]
+    environment:
+      LABEL_STUDIO_BASE_DATA_DIR: /fixture/copy
+      WORKFLOW_NAME: label-studio
+      WORKFLOW_SPEC_ID: fixture-spec
+      WORKFLOW_RUN_ID: fixture-run
+      COLLECT_ANALYTICS: "false"
+      SENTRY_DSN: ""
+    volumes: *mounts
+
+volumes:
+  fixture:
+
+networks:
+  default:
+    internal: true

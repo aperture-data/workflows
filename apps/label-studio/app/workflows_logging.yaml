@@ -1,5 +1,5 @@
 version: 1
 
 loggers:
-  io_storages.aperturedb.models:
+  adb_label_studio.models:
     level: INFO

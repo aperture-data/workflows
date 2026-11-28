@@ -9,6 +9,20 @@ This workflow runs a label studio instance with integration into ApertureDB
 Label Studio is available on port 8000 of the docker container.
 
 
+## Building and testing
+
+The workflow installs the official Label Studio PyPI release pinned in
+`requirements.txt` and both promoted ApertureDB wheels into the workflow base's
+Python environment. The Django app in `adb_label_studio/` supplies the storage
+provider, project provisioning, and hosted routes. The upstream storage form
+discovers ApertureDB through Django's provider registry.
+
+Run `bash test.sh` from this directory to build the image and run its Django
+tests. To check an upgrade against a disposable fork-created project and a
+local ApertureDB, set `LABEL_STUDIO_IMAGE` to the candidate image and run
+`bash checks/upgrade.sh`. The old image is used only to create this test fixture.
+Projects continue to use the `/label-studio/data` volume.
+
 ## Running in docker
 
 ```
