@@ -1,6 +1,6 @@
 # Server compatibility
 
-Workflow release `1.0.11` targets ApertureDB server 1.0.0 and uses the Python SDK and workflows runtime from SDK release 1.0.3.
+Workflow release `1.0.13` targets ApertureDB server 1.0.0 and uses the Python SDK and workflows runtime from SDK release 1.0.3.
 The base build script pulls the SDK and workflows runtime wheels from the Docker
 Hub artifacts `aperturedata/aperturedb-python:dev` and
 `aperturedata/aperturedb-workflows:dev` using ORAS 1.3. The aperturedb-python
