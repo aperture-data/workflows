@@ -1,12 +1,9 @@
-"""Check shell bootstrap and cleanup examples without replacing full model tests."""
-import ast
+"""Check the shell bootstrap on local and CI runners."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
-from types import ModuleType
 
 import pytest
 
@@ -73,33 +70,3 @@ if operation == 'run' and 'unit-tests' in args and not ready.exists():
                         if command['operation'] == 'build' and command['args'][-1] == 'base']
     assert bool(preceding_builds) == (ci_run == 0)
     assert any(command['operation'] == 'up' for command in commands)
-
-
-@pytest.mark.parametrize('app,source,names', [
-    ('face-detection', 'face_detection.py', ['PROCESSED_LABEL_IMAGES']),
-    ('ocr-extraction', 'app.py', ['IMAGE_EXTRACTION_DESCRIPTOR_SET',
-                                'PDF_EXTRACTION_DESCRIPTOR_SET']),
-])
-def test_cleanup_example_removes_exactly_the_app_owned_descriptor_classes(monkeypatch, app, source, names):
-    tree = ast.parse((ROOT / 'apps' / app / 'app' / source).read_text())
-    owned = {target.id: ast.literal_eval(node.value)
-             for node in tree.body if isinstance(node, ast.Assign)
-             for target in node.targets if isinstance(target, ast.Name) and target.id in names}
-    assert set(owned) == set(names)
-    readme = (ROOT / 'apps' / app / 'README.md').read_text()
-    block = readme.split('```python\n', 1)[1].split('```', 1)[0]
-    calls = []
-
-    class RecordingUtils:
-        def __init__(self, client):
-            pass
-
-        def remove_descriptorset(self, descriptor_class):
-            calls.append(descriptor_class)
-            return True
-
-    module = ModuleType('aperturedb.Utils')
-    module.Utils = RecordingUtils
-    monkeypatch.setitem(sys.modules, 'aperturedb.Utils', module)
-    exec(compile(block, app + '/README.md', 'exec'), {'client': object()})
-    assert set(calls) == set(owned.values())

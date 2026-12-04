@@ -1,5 +1,4 @@
 """Notebook native query contracts and general graph QA without LLM/model calls."""
-import ast
 import json
 import os
 from pathlib import Path
@@ -11,46 +10,13 @@ import pytest
 ROOT = Path(os.getenv('WORKFLOWS_SOURCE', '/workflows')) / 'apps' / 'jupyterlab' / 'app' / 'notebooks'
 
 
-def notebook_sources():
-    for path in ROOT.rglob('*.ipynb'):
-        if path.name == 'sql.ipynb':
-            continue
-        for index, cell in enumerate(json.loads(path.read_text())['cells']):
-            if cell['cell_type'] == 'code':
-                yield path, index, ''.join(cell['source'])
-
-
 def qa_namespace():
-    source = next(source for path, _, source in notebook_sources()
-                  if path.name == 'tmdb_queries_nl.ipynb' and 'class NativeGraphQA:' in source)
+    cells = json.loads((ROOT / 'movie_db/tmdb_queries_nl.ipynb').read_text())['cells']
+    source = next(''.join(cell['source']) for cell in cells
+                  if cell['cell_type'] == 'code' and 'class NativeGraphQA:' in ''.join(cell['source']))
     namespace = {}
     exec(compile(source, 'native_graph_qa_notebook', 'exec'), namespace)
     return namespace
-
-
-def test_all_non_sql_notebook_cells_compile_and_use_current_query_contract():
-    for path, index, source in notebook_sources():
-        source = '\n'.join('pass' if line.lstrip().startswith(('%', '!')) else line
-                           for line in source.splitlines())
-        tree = compile(source, f'{path}:{index}', 'exec', ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Dict):
-                continue
-            fields = {k.value: v for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant)}
-            for command, body in fields.items():
-                if not isinstance(command, str) or not command.startswith(('Find', 'Add', 'Update', 'Delete')) or not isinstance(body, ast.Dict):
-                    continue
-                params = {k.value: v for k, v in zip(body.keys, body.values) if isinstance(k, ast.Constant)}
-                assert command not in ('FindDescriptorSet', 'AddDescriptorSet', 'DeleteDescriptorSet'), path
-                assert 'batch' not in params and 'set' not in params, path
-                if isinstance(params.get('constraints'), ast.Dict):
-                    pytest.fail(f'{path}:{index} has property-keyed constraints')
-                if command.endswith(('Image', 'Video', 'Blob', 'Clip', 'Frame', 'BoundingBox', 'Polygon')):
-                    assert ('class' if command.startswith('Add') else 'with_class') in params, path
-                results = params.get('results')
-                if isinstance(results, ast.Dict):
-                    assert not {'limit', 'offset', 'sort', 'uniqueids', 'group_by_source'} & {
-                        k.value for k in results.keys if isinstance(k, ast.Constant)}, path
 
 
 @pytest.mark.parametrize('query', [

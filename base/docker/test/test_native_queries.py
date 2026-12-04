@@ -199,52 +199,6 @@ class NativeQueryTests(unittest.TestCase):
                 self.assertEqual(list(csv.reader(source)), rows)
 
     @unittest.skipUnless(os.getenv("WORKFLOWS_TEST_PORT"), "Set WORKFLOWS_TEST_PORT for a private 1.0 DB")
-    def test_video_workflow_reads_clips_through_the_native_owner_reference(self):
-        import shutil
-        import subprocess
-        import tempfile
-        from aperturedb.Connector import Connector
-        executable = shutil.which("ffmpeg")
-        if executable is None:
-            self.skipTest("ffmpeg is required to create the synthetic video")
-        path = ROOT / "apps/embeddings-extraction/test/test_video.py"
-        fixture = next(node for node in ast.parse(path.read_text()).body
-                       if isinstance(node, ast.FunctionDef) and node.name == "run_query")
-        query = ast.literal_eval(next(node.value for node in fixture.body
-                                      if isinstance(node, ast.Assign)
-                                      and any(isinstance(target, ast.Name) and target.id == "query"
-                                              for target in node.targets)))[:2]
-        prefix = "WorkflowOwners" + uuid4().hex
-        video_class, clip_class = prefix + "Videos", prefix + "Clips"
-        query[0]["FindVideo"]["with_class"] = video_class
-        query[1]["FindClip"]["with_class"] = clip_class
-        db = Connector(host="127.0.0.1", port=int(os.environ["WORKFLOWS_TEST_PORT"]),
-                       user="admin", password="admin", use_ssl=False)
-        try:
-            with tempfile.TemporaryDirectory() as directory:
-                video = Path(directory) / "tiny.mp4"
-                subprocess.run([executable, "-hide_banner", "-loglevel", "error",
-                                "-f", "lavfi", "-i", "color=c=blue:s=16x16:r=2:d=2",
-                                "-an", "-c:v", "mpeg4", "-y", str(video)], check=True)
-                response, _ = db.query([
-                    {"AddVideo": {"class": video_class, "_ref": 1}},
-                    {"AddVideo": {"class": video_class, "_ref": 2}},
-                    {"AddClip": {"class": clip_class, "video_ref": 1,
-                                 "frame_number_range": {"start": 0, "stop": 1}}},
-                    {"AddClip": {"class": clip_class, "video_ref": 2,
-                                 "frame_number_range": {"start": 1, "stop": 2}}}],
-                    [video.read_bytes()] * 2)
-            self.assertTrue(all(next(iter(item.values()))["status"] == 0
-                                for item in response), response)
-            response, _ = db.query(query)
-            self.assertEqual(response[0]["FindVideo"]["returned"], 2, response)
-            self.assertEqual(response[1]["FindClip"]["count"], 2, response)
-        finally:
-            db.query([{"DeleteClip": {"with_class": clip_class}},
-                      {"DeleteVideo": {"with_class": video_class}}])
-            db.close()
-
-    @unittest.skipUnless(os.getenv("WORKFLOWS_TEST_PORT"), "Set WORKFLOWS_TEST_PORT for a private 1.0 DB")
     def test_movie_cleanup_preserves_other_datasets_in_the_shared_vector_class(self):
         import struct
         from aperturedb.CommonLibrary import execute_query

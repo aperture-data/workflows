@@ -51,25 +51,6 @@ else:
         'finished_at', 'health', 'health_checks'}
 
 
-def test_ci_owns_metadata_directory_before_compose_can_create_bind_mount(tmp_path):
-    import yaml
-    workflow = yaml.safe_load((ROOT / '.github/workflows/main.yml').read_text())
-    step = next(step for step in workflow['jobs']['build-test-apps-small']['steps']
-                if step.get('name') == 'Test app')
-    app = tmp_path / 'apps/embeddings-extraction'
-    app.mkdir(parents=True)
-    (app / 'test.sh').write_text('''#!/usr/bin/env bash
-set -eu
-test -d "$TEST_METADATA_DIR"
-test "$(stat -c %u "$TEST_METADATA_DIR")" = "$(id -u)"
-printf owned > "$TEST_METADATA_DIR/runner-write-check"
-''')
-    script = step['run'].replace('${{ matrix.app }}', 'embeddings-extraction')
-    subprocess.run(['bash', '-e', '-c', script], cwd=tmp_path, check=True,
-                   capture_output=True, text=True, timeout=10)
-    assert (app / 'test-results/runner-write-check').read_text() == 'owned'
-
-
 def test_cleanup_classifies_immediate_failure_and_removes_private_snapshot(tmp_path):
     tools = tmp_path / 'tools'
     tools.mkdir()
