@@ -5,7 +5,7 @@ services:
         healthcheck:
             test:
                 - CMD-SHELL
-                - "bash -c 'echo > /dev/tcp/127.0.0.1/55553'"
+                - "bash -c 'echo > /dev/tcp/127.0.0.1/$${ADB_PORT:-55555}'"
             interval: 2s
             timeout: 1s
             retries: 60
