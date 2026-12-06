@@ -19,6 +19,7 @@ The following parameters are recommended:
 * **`WF_CLEAN`**: Recommended if reusing the same value for `WF_OUTPUT`
 * **`WF_START_URLS`**: Tells the `crawl-website` workflow where to start
 * **`WF_ALLOWED_DOMAINS`**: Optionally allows the `crawl-website` workflow to follow links to additional sites
+* **`WF_CSS_SELECTOR`**: Optionally limits the `text-extraction` workflow to the page content it matches, leaving out navigation, sidebars and footers. For example, `.theme-doc-markdown, article > section` selects the content of Docusaurus pages and generated category pages.
 * **`WF_LLM_PROVIDER`**: For performance, it is recommended to use a cloud provider for the `rag` workflow. The default is `huggingface` which is local, but largely intended for cloud-independent testing.
 * **`WF_LLM_API_KEY`**: Required by the `rag` workflow when using a cloud LLM
 

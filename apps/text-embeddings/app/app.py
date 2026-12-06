@@ -46,8 +46,10 @@ def run_text_embeddings(args):
         for segment in io.get_segments():
             try:
                 logger.debug(f"Processing segment {segment.id}")
-                # Embed the segment text
-                v = embedder.embed_text(segment.text)
+                # Embed the page title with the segment text, so that every
+                # segment of a page matches the page's name.
+                v = embedder.embed_text(
+                    f"{segment.title}\n\n{segment.text}" if segment.title else segment.text)
                 embedding = Embedding(
                     segment_id=segment.id,
                     url=segment.url,

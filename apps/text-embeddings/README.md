@@ -1,6 +1,7 @@
 # Text Extraction
 
 This workflow take a collection of text segments and generates embeddings for them, storing them as descriptors.
+Each embedding covers the segment's page title as well as its text, so that every segment of a page matches the page's name.
 
 ## Database details
 
