@@ -108,7 +108,7 @@ if __name__ == "__main__":
              {"question": "Show me examples of using ApertureDB to train a model?",
               "hallucination": 2,
               "conciseness": 2,
-              "should_have": ["https://docs.aperturedata.io/HowToGuides/Advanced/tensorflow_training"]},
+              "should_have": ["https://docs.aperturedata.io/HowToGuides/Advanced/pytorch_classification"]},
              {"question": "How do I add a read-only user?",
               "hallucination": 2,
               "conciseness": 2,
