@@ -14,9 +14,10 @@ docker run -d \
            --name aperturedb_coco \
            --network ${WORKFLOW_NAME}_coco \
            -p 55556:55555 \
+           -e ADB_DB_ROOT_PATH=/aperturedb/db -e ADB_LOG_PATH=/aperturedb/logs -e ADB_KVGD_DB_SYNC=true \
            -e ADB_MASTER_KEY="admin" \
            -e ADB_KVGD_DB_SIZE="204800" \
-           aperturedata/aperturedb-community
+           aperturedata/aperturedb:dev
 
 sleep 10
 

@@ -18,9 +18,7 @@ provider, project provisioning, and hosted routes. The upstream storage form
 discovers ApertureDB through Django's provider registry.
 
 Run `bash test.sh` from this directory to build the image and run its Django
-tests. To check an upgrade against a disposable fork-created project and a
-local ApertureDB, set `LABEL_STUDIO_IMAGE` to the candidate image and run
-`bash checks/upgrade.sh`. The old image is used only to create this test fixture.
+tests.
 Projects continue to use the `/label-studio/data` volume.
 
 ## Running in docker

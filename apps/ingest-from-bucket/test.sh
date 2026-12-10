@@ -53,12 +53,13 @@ docker network create ${NW_NAME}
 docker run -d \
            --name ${DB_NAME} \
            --network ${NW_NAME} \
+           -e ADB_DB_ROOT_PATH=/aperturedb/db -e ADB_LOG_PATH=/aperturedb/logs -e ADB_KVGD_DB_SYNC=true \
            -e ADB_MASTER_KEY="admin" \
            -e ADB_KVGD_DB_SIZE="204800" \
            --health-cmd='nc -z localhost 55555 || exit 1' \
            --health-retries=20 \
            --health-interval=1s \
-           aperturedata/aperturedb-community
+           aperturedata/aperturedb:dev
 docker exec ${DB_NAME} apt-get install -y netcat-traditional
 
 echo "Waiting for the ${DB_NAME} to be ready..."
