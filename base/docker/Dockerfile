@@ -19,13 +19,8 @@ RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
 
-RUN curl -O https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz
-RUN tar -xf google-cloud-cli-linux-x86_64.tar.gz
-RUN ./google-cloud-sdk/install.sh
-ENV PATH=$PATH:/google-cloud-sdk/bin
-
-# git is required for CLIP
-RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+# Fetch only the model files recorded in each app's manifest.
+COPY fetch_model.py /usr/local/bin/fetch_model.py
 
 # The sdk_wheel context holds the SDK and aperturedb-workflows wheels. Keep
 # them for the separate test images built against this base.

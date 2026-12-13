@@ -2,10 +2,10 @@ langchain
 openai
 together
 groq
-transformers>=4.38.0
+transformers==5.20.2
 torch
 fastapi
 uvicorn[standard]
-huggingface-hub
-accelerate
+huggingface-hub==2.7.0
+accelerate==1.15.0
 aiohttp

@@ -453,7 +453,6 @@ services:
             context: ./apps/caption-image
             args:
                 <<: *build-args
-                PRELOAD_MODEL: "${PRELOAD_MODEL:-false}"
             labels:
                 <<: *build-labels
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-caption-image:${VERSION}"

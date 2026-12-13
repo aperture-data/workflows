@@ -194,10 +194,16 @@ class HuggingFaceLLM(LLM):
 
         device = 0 if torch.cuda.is_available() else -1
 
-        tokenizer = AutoTokenizer.from_pretrained(model_id)
+        # Only the default is bundled. Keep user-selected models configurable.
+        options = {}
+        if model_id in HF_PRELOAD_MODELS:
+            with open("/opt/model.json") as manifest:
+                options = dict(revision=json.load(manifest)["revision"], local_files_only=True)
+        tokenizer = AutoTokenizer.from_pretrained(model_id, **options)
 
         model = AutoModelForCausalLM.from_pretrained(
             model_id,
+            **options,
             device_map="auto",
             torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
         )

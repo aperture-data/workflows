@@ -1,0 +1,108 @@
+{
+  "val": {
+    "stuff_val2017_pixelmaps.zip": {
+      "generation": "1740600480969732",
+      "sha256": "5e5982c8180fa55590659188c4b2d050329eacbc13842eafb3268463694bb6a4"
+    },
+    "val2017.zip": {
+      "generation": "1740600859081676",
+      "sha256": "4f7e2ccb2866ec5041993c9cf2a952bbed69647b115d0f74da7ce8f4bef82f05"
+    },
+    "val_bboxes.adb.csv": {
+      "generation": "1740600462816866",
+      "sha256": "04648bec0c98085ac6e67bc00d6385602c32c31583d9783d5f2cef9123a252f0"
+    },
+    "val_clip_embeddings.tgz": {
+      "generation": "1756417211562489",
+      "sha256": "bd4cc49a864b281c44164f9d7df683e017ef63a7b482f28ec9cc2895861ea002"
+    },
+    "val_images.adb.csv": {
+      "generation": "1740600460608233",
+      "sha256": "6bb5be0844c7a43e798d936c02818a5c64aab92b15476104513d871bb1af993c"
+    },
+    "val_img_pixelmap_connections.adb.csv": {
+      "generation": "1740600458959431",
+      "sha256": "6f068c8c45e8a7d22ae30026a57a3af0c68ddcff344c1796232e217bef227bf7"
+    },
+    "val_pixelmaps.adb.csv": {
+      "generation": "1740600459048556",
+      "sha256": "c3d79b5987a03c64efda9591fcaeb90e39b5c43f4bed066b1d850d47cf1b8e1e"
+    },
+    "val_polygons.adb.csv": {
+      "generation": "1740600475091736",
+      "sha256": "08ce10dab4bd2a78a6fbcfc1e7cae244e9549c80df1f66dd4246ec555ac891c4"
+    }
+  },
+  "train": {
+    "stuff_train2017_pixelmaps.zip": {
+      "generation": "1740600748209016",
+      "sha256": "7b686491621485f92cfaf58444bda57faa729dba83803742b1160cf9a03e2a42"
+    },
+    "train2017.zip": {
+      "generation": "1740603589172167",
+      "sha256": "69a8bb58ea5f8f99d24875f21416de2e9ded3178e903f1f7603e283b9e06d929"
+    },
+    "train_bboxes.adb.csv": {
+      "generation": "1740600517354488",
+      "sha256": "2917fa8c4b9c02d774f3dc7c454cf1cfe9c319b48616b0227c721b33b9f6636a"
+    },
+    "train_clip_embeddings.tgz": {
+      "generation": "1756418424992048",
+      "sha256": "789c8f1f6b636b58e4c6b05d7992e0f6d26be0b35657201811a2cd00a9ffbd7e"
+    },
+    "train_images.adb.csv": {
+      "generation": "1740600486364003",
+      "sha256": "cdb18db56bfd3446dd0795ce92b35e1bdc90a4101684b2380df2185cbeb96311"
+    },
+    "train_img_pixelmap_connections.adb.csv": {
+      "generation": "1740600465398345",
+      "sha256": "71b0f481b52cd3f67b923598f888948f800e4db6e1b624ee11d0dcdd000cb886"
+    },
+    "train_pixelmaps.adb.csv": {
+      "generation": "1740600465802166",
+      "sha256": "b7d49d5a4cdd36d862028b6087aa05b1d2fcad5ee4315d3b1af69a4a03aa1fdb"
+    },
+    "train_polygons.adb.csv": {
+      "generation": "1740600728233581",
+      "sha256": "322d0320df07ccc8a29121b46a8682d8da810cf215cdb457d166db933527b61e"
+    }
+  },
+  "faces": {
+    "CelebAMask-HQ.zip": {
+      "generation": "1740601620787129",
+      "sha256": "5dc46a36cba18d216b9a031902508b1398e7e4c545bbc9699bec32412c530ca6"
+    },
+    "celebA.csv_clip_pytorch_embeddings.tgz": {
+      "generation": "1740600584054184",
+      "sha256": "38c0340992916b160593d3b01e71703e68f9fd750336d9ccbdf4f4713a2d2273"
+    },
+    "celebA.csv_facenet_pytorch_embeddings.tgz": {
+      "generation": "1740600654180029",
+      "sha256": "53cf5654971697a58b81080018b29759c5ccad5fdf0c1dab3d99aba68f766087"
+    },
+    "hqbboxes.adb.csv": {
+      "generation": "1740600459371810",
+      "sha256": "beb7e779558bb9c238a04efce593cfff2503685b35da4e8e26d293352e1b9958"
+    },
+    "hqimages.adb.csv": {
+      "generation": "1756847878985979",
+      "sha256": "6c17cd44dfe9825c5baa813cf8f9c6b578c8c8df2c3b4a5ade03980d84a972fd"
+    },
+    "hqimages.adb.csv_facenet_pytorch_embeddings.tgz": {
+      "generation": "1740600462828961",
+      "sha256": "f8f45df75c0000472ab9b4259cf375b55c9386a538577c0977c058e8b8c9dfcd"
+    },
+    "hqpolygons.adb.csv": {
+      "generation": "1740600490814471",
+      "sha256": "4533e17ba6ebbe20c5939ac7fd4e88d85f4920ce096784870df69a99331d78fb"
+    },
+    "img_align_celeba.zip": {
+      "generation": "1740601088186515",
+      "sha256": "46fb89443c578308acf364d7d379fe1b9efb793042c0af734b6112e4fd3a8c74"
+    },
+    "pruned_celebA.csv": {
+      "generation": "1791610489125737",
+      "sha256": "ec0324c819a7e4f93e85a630b1713490ceea4371dc9481c8ff76b54af6d557bb"
+    }
+  }
+}

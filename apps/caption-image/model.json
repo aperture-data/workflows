@@ -1,0 +1,13 @@
+{
+  "repo": "Salesforce/blip-image-captioning-base",
+  "revision": "82a37760796d32b1411fe092ab5d4e227313294b",
+  "files": {
+    "config.json": "097cf86f841795297c18434d5753a83bd0eecdb1",
+    "preprocessor_config.json": "6573d0934c7c476133f6885e97be9f7e36d14bed",
+    "pytorch_model.bin": "d6638651a5526cc2ede56f2b5104d6851b0755816d220e5e046870430180c767",
+    "special_tokens_map.json": "a8b3208c2884c4efb86e49300fdd3dc877220cdf",
+    "tokenizer.json": "688882a79f44442ddc1f60d70334a7ff5df0fb47",
+    "tokenizer_config.json": "c73526e58988f76f1e1f28995c79a41a09e4b1ab",
+    "vocab.txt": "fb140275c155a9c7c5a3b3e0e77a9e839594a938"
+  }
+}

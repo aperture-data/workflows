@@ -26,8 +26,6 @@ if [ -z "${WF_DATA_SOURCE_GCP_BUCKET}" ]; then
     exit 1
 fi
 
-# gcloud uses it's bundled python. Do not inject our sitecustomize.
-PYTHONPATH='' gcloud config set auth/disable_credentials True
 
 update_phases() {
     args=(
@@ -108,7 +106,7 @@ build_faces() {
       --phases ingesting_connections \
       --phase downloading
 
-    gcloud storage rsync --recursive gs://${WF_DATA_SOURCE_GCP_BUCKET}/workflows/faces ${DIR}
+    python3 /app/fetch_dataset.py faces
     cd ${DIR}
 
     mkdir -p images
@@ -116,13 +114,13 @@ build_faces() {
 
     # Extract all the images, first aligned, then unaligned
     echo "Extracting images"
-    unzip -n -q ../img_align_celeba.zip
+    unzip -o -q ../img_align_celeba.zip
     cd ../
 
     echo "Extracting HQ images"
     mkdir -p celeba-hq
     cd celeba-hq
-    unzip -n -q ../CelebAMask-HQ.zip
+    unzip -o -q ../CelebAMask-HQ.zip
     cd -
 
     adb utils log --level INFO "${APP} faces: Generating CelebA dataset"

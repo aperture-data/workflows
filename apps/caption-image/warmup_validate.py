@@ -1,11 +1,15 @@
+import json
 import torch
 from PIL import Image
 from transformers import AutoProcessor, BlipForConditionalGeneration
 
 # This serves as a warmup for the model to load into memory
 # It also validates that the model is working correctly
-processor = AutoProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
-model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+with open("/opt/model.json") as manifest:
+    spec = json.load(manifest)
+options = dict(revision=spec["revision"], local_files_only=True)
+processor = AutoProcessor.from_pretrained(spec["repo"], **options)
+model = BlipForConditionalGeneration.from_pretrained(spec["repo"], **options)
 model.eval()
 
 # Use a dummy image instead of fetching from external network
