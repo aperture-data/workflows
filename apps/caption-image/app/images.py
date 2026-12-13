@@ -1,5 +1,6 @@
 from aperturedb.Constraints import predicate
 import io
+import json
 import math
 import logging
 import threading
@@ -23,8 +24,11 @@ def get_model_and_processor():
     with _model_lock:
         if _processor is None or _model is None:
             from transformers import AutoProcessor, BlipForConditionalGeneration
-            _processor = AutoProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
-            _model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+            with open("/opt/model.json") as manifest:
+                spec = json.load(manifest)
+            options = dict(revision=spec["revision"], local_files_only=True)
+            _processor = AutoProcessor.from_pretrained(spec["repo"], **options)
+            _model = BlipForConditionalGeneration.from_pretrained(spec["repo"], **options)
             _model.eval()
     return _processor, _model
 

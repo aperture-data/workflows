@@ -4,6 +4,12 @@ This workflow can ingest some public datasets into an ApertureDB instance.
 
 ApertureData maintains adapted versions of two popular public datasets.
 
+The loader downloads only files listed in [datasets.json](app/datasets.json).
+It selects the recorded generation in the default public bucket and verifies
+each SHA-256 before extraction. A mirror must provide the same files at the
+same paths. For a dataset update, review and update both the generation and
+checksum in the manifest.
+
 ## COCO dataset
 #### URL: https://cocodataset.org/#home
 Note: we ingest Stuff segmentation annotations from the various tasks available.

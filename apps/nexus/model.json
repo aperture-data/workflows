@@ -1,0 +1,16 @@
+{
+  "repo": "BAAI/bge-small-en-v1.5",
+  "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "files": {
+    "1_Pooling/config.json": "1da070f0993788c8851a652170ff013aa54dd519",
+    "config.json": "3992bf890728a92476c700e6e657fd696eb94160",
+    "config_sentence_transformers.json": "dcb0c0d97d09b930d13600b1a773ddb27e441aab",
+    "model.safetensors": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+    "modules.json": "952a9b81c0bfd99800fabf352f69c7ccd46c5e43",
+    "sentence_bert_config.json": "ea85692bff64b0d1917833c31ddbca8ab10f5455",
+    "special_tokens_map.json": "a8b3208c2884c4efb86e49300fdd3dc877220cdf",
+    "tokenizer.json": "688882a79f44442ddc1f60d70334a7ff5df0fb47",
+    "tokenizer_config.json": "37fca74771bc76a8e01178ce3a6055a0995f8093",
+    "vocab.txt": "fb140275c155a9c7c5a3b3e0e77a9e839594a938"
+  }
+}

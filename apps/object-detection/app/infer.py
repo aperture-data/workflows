@@ -1,4 +1,4 @@
-import pickle
+import json
 import numpy as np
 import cv2
 
@@ -9,7 +9,7 @@ class BboxDetector():
 
     def __init__(self, model_name="frcnn-mobilenet",
                  model_path=None,
-                 labels_path="coco_classes.pickle",
+                 labels_path="coco_classes.json",
                  confidence=0.5):
 
         # choices=["frcnn-resnet", "frcnn-mobilenet", "retinanet"]
@@ -20,31 +20,29 @@ class BboxDetector():
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-        # initialize a dictionary containing model name and its corresponding
-        # torchvision function call
+        # The image preloads these exact checkpoints and verifies their SHA-256.
         models = {
-            "frcnn-resnet": detection.fasterrcnn_resnet50_fpn,
-            "frcnn-mobilenet": detection.fasterrcnn_mobilenet_v3_large_320_fpn,
-            "retinanet": detection.retinanet_resnet50_fpn
+            "frcnn-resnet": (detection.fasterrcnn_resnet50_fpn,
+                             detection.FasterRCNN_ResNet50_FPN_Weights.COCO_V1),
+            "frcnn-mobilenet": (detection.fasterrcnn_mobilenet_v3_large_320_fpn,
+                                detection.FasterRCNN_MobileNet_V3_Large_320_FPN_Weights.COCO_V1),
+            "retinanet": (detection.retinanet_resnet50_fpn,
+                          detection.RetinaNet_ResNet50_FPN_Weights.COCO_V1),
         }
-
-        # set the device we will be using to run the model
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        constructor, weights = models[self.model_name]
 
         # load the list of categories in the COCO dataset and then generate a
         # set of bounding box colors for each class
-        try:
-            self.classes = pickle.loads(open(self.labels_path, "rb").read())
-        except:
-            print("FATAL ERROR: Could not load labels file.", flush=True)
-            exit(-1)
+        with open(self.labels_path, encoding="utf-8") as stream:
+            self.classes = json.load(stream)
+        if len(self.classes) != 91 or not all(isinstance(item, str) for item in self.classes):
+            raise ValueError("Invalid COCO label list")
 
         np.random.seed(42) # To keep the colors consistent
         self.colors = np.random.uniform(0, 255, size=(len(self.classes), 3))
 
         # load the model and set it to evaluation mode
-        self.model = models[self.model_name](pretrained=True, progress=True,
-            num_classes=len(self.classes), pretrained_backbone=True).to(self.device)
+        self.model = constructor(weights=weights, num_classes=len(self.classes)).to(self.device)
         self.model.eval()
 
     def infer(self, image):
