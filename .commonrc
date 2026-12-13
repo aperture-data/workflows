@@ -69,7 +69,10 @@ build_base() (
   # CI passes SDK_REF and WORKFLOWS_REF, the wheel digests it resolved for the
   # run; local builds use the current release.
   oras pull "${SDK_REF:-registry-1.docker.io/aperturedata/aperturedb-python:dev}" --output "$SDK_WHEEL_DIR"
-  oras pull "${WORKFLOWS_REF:-registry-1.docker.io/aperturedata/aperturedb-workflows:dev}" --output "$SDK_WHEEL_DIR"
+  if ! oras pull "${WORKFLOWS_REF:-registry-1.docker.io/aperturedata/aperturedb-workflows:dev}" --output "$SDK_WHEEL_DIR"; then
+    echo "Check docker login and pull access to aperturedata/aperturedb-workflows." >&2
+    exit 1
+  fi
   $COMMAND build base
 )
 

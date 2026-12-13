@@ -7,7 +7,8 @@ include:
     project_directory: .
 services:
   tests:
-    image: aperturedata/workflows-base:${VERSION:-v1.0.2}
+    image: aperturedata/workflows-base:${VERSION:?Run the check via constraints.sh}
+    pull_policy: never
     depends_on:
       - aperturedb
       - lenz
