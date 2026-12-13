@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Response, Header, HTTPException, status, Query, Cookie
+from fastapi import FastAPI, Request, Response, Header, HTTPException, status, Query, Cookie, Body
 from fastapi.responses import StreamingResponse, JSONResponse
 from typing import Optional
 from rag import QAChain
@@ -24,6 +24,7 @@ from aperturedb_workflows.status_tools import StatusUpdater
 logger = logging.getLogger(__name__)
 
 APP_PATH = "/rag"
+API_TOKEN = None
 SLEEP_TIME = 3  # seconds to wait before checking if the app is ready
 
 ready = False
@@ -71,6 +72,29 @@ app.add_middleware(
 print(f"Added CORS middleware with origins: {allowed_origins}")
 
 root_app.mount(APP_PATH, app)
+
+
+@app.get("/retrieve")
+async def retrieve_get(request: Request, query: str = Query(...)):
+    """Retrieve documents for the original query without generating an answer."""
+    return retrieve(request, query)
+
+
+@app.post("/retrieve")
+async def retrieve_post(request: Request, query: str = Body(..., embed=True)):
+    """Retrieve documents for the original query without generating an answer."""
+    return retrieve(request, query)
+
+
+def retrieve(request: Request, query: str):
+    verify_token(request.headers.get("Authorization"), request.cookies.get("token"))
+    if not_ready := get_not_ready_status():
+        return JSONResponse(not_ready, status_code=503)
+    if not query.strip():
+        raise HTTPException(status_code=422, detail="Missing 'query' parameter")
+
+    documents = [doc.to_json() for doc in retriever.invoke(query)]
+    return {"query": query, "documents": documents, "count": len(documents)}
 
 
 @app.get("/ask")

@@ -33,7 +33,9 @@ COMMAND="$COMPOSE_SCRIPT -v -p $SANDBOXED_COMPOSE_PROJECT_NAME \
   -f $COMPOSE_MAIN"
 
 # ---- cleanup on exit ----
+TEST_LOG=$BIN_DIR/test.log
 cleanup() {
+  $COMMAND logs >> "$TEST_LOG" 2>&1 || true
   $COMMAND down -v --remove-orphans || true
 }
 trap cleanup EXIT
@@ -49,22 +51,16 @@ fi
 
 $COMMAND build crawl-website text-extraction text-embeddings "$WORKFLOW"
 
-# This log file is useful for debugging test failures
-TEST_LOG=$BIN_DIR/test.log
 echo "Writing logs to $TEST_LOG"
-(
-  sleep 5
-  $COMMAND logs -f > $TEST_LOG
-) &
-LOG_PID=$!
+$COMMAND run --rm --no-deps -w /app -v "$BIN_DIR/tests:/tests:ro" "$WORKFLOW" \
+  python -B -m unittest discover -s /tests -p test_retrieve.py -v 2>&1 | tee "$TEST_LOG"
 
-$COMMAND up -d $WORKFLOW $WORKFLOW
-ret=$?
-sleep 20
-
-docker logs ${SANDBOXED_COMPOSE_PROJECT_NAME}-crawl-website-1
-docker logs ${SANDBOXED_COMPOSE_PROJECT_NAME}-text-extraction-1
-docker logs ${SANDBOXED_COMPOSE_PROJECT_NAME}-text-embeddings-1
-docker logs ${SANDBOXED_COMPOSE_PROJECT_NAME}-$WORKFLOW-1
-
-exit $ret
+$COMMAND up -d "$WORKFLOW"
+# Startup includes loading the models. Retry connection failures and HTTP 503.
+$COMMAND exec -T "$WORKFLOW" bash -euo pipefail <<'CHECK'
+curl --fail --silent --show-error --retry 30 --retry-delay 5 --retry-connrefused \
+  --max-time 60 --retry-max-time 180 -H "Authorization: Bearer $WF_TOKEN" \
+  "http://localhost:8000/rag/retrieve?query=ApertureDB" |
+  jq -e '.query == "ApertureDB" and .count > 0 and .count == (.documents | length)
+    and (.documents[0].content | length > 0) and (has("answer") | not)'
+CHECK

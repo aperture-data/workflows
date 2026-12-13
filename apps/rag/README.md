@@ -44,6 +44,10 @@ This code supports a number of different LLM providers, and can easily be extend
 
 The service supports a number of API endpoints. It is implemented using FastAPI, so also supports `/docs`, `/redoc`, and `/openapi.json` for documentation. Brief documentation follows below:
 
+* **`/retrieve`** returns matching documents for the original query without calling the LLM or rewriting the query.
+    * Send `GET /rag/retrieve?query=example` or `POST /rag/retrieve` with JSON `{"query":"example"}`.
+    * The response contains `query`, `count` and `documents`. Each document has the same `id`, `url`, `title` and `content` fields as in `/ask`. The limit is `WF_N_DOCUMENTS`.
+    * An empty result has `count` zero and an empty list. Missing or blank queries return HTTP 422. The service returns HTTP 503 while it is starting up.
 * **`/ask`**: Non-stream query interface.
     * As GET, expects `query` and optionally `history`.
     * As POST, expects a JSON object with `query` and optionally `history`.
@@ -57,12 +61,16 @@ The service supports a number of API endpoints. It is implemented using FastAPI,
 * **`/logout`**: POST only. Clears the cookie.
 * **`/config`**: GET only. Returns a JSON object reporting aspects of the server configuration. Used for debugging.
 
-With the exception of `/login` and `/logout`, all API methods require authentication using the token specified when the workflow was started. This can be supplied in as and authorization bearer token, or as a cookie called `token`.
+With the exception of `/login` and `/logout`, all API methods require the workflow token. Supply it as a bearer token in the Authorization header or as a cookie called `token`.
 
-# Testing.
-This attempts to have a sort of way to evaluate the quality of RAG results from a FindDesctiptor part of responses.
+## Testing
 
-The test.py runs some NLP queries and can possibly evaluate the rag retrievals based on the premise that we advice to our users.
+Run `./test.sh` from `apps/rag`. The Compose suite checks authentication,
+validation and response formatting with a controlled retriever. It then crawls
+documentation, embeds the text and checks that the running service returns
+passages from ApertureDB for `GET /rag/retrieve`.
+
+The separate `tests/test.py` script runs sample questions for manual evaluation.
 
 the file responses_openclip ViT-B-32 laion2b_s34b_b79k_TinyLlama-1.1B-Chat-v1.0.json is a capture of one such run.
 
