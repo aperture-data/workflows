@@ -1,50 +1,30 @@
-# Ingest From Buckets Testing
+# Bucket ingestion tests
 
-The testing for ingest from buckets relies on a consistent set of objects being
-in buckets in order to facilitate the tests.
+Run `./test.sh` from `apps/ingest-from-bucket`. CI runs the same script.
+Compose starts ApertureDB, Lenz, Moto for S3 and fake-gcs-server for GCS.
+The seed container creates a PNG, MP4, PDF and an unsupported text file in
+each bucket. Two runs of the workflow ingest the files. The checker verifies
+the object paths, PDF MIME type and links to the correct workflow run.
 
-The items are automatically generated, when possible.
+This suite uses local storage emulators. It requires no cloud credentials
+and does not check AWS or Google Cloud permissions.
 
-## Images
-Images are created by `generateImages.py`, the size, text, color and format are
-adjustable. We select the defaults and create 5 directories of 1500 images in
-order to ensure the loaders can load directories over over 1000, and return
-queries over 5000.
+## Optional large cloud fixtures
 
-## Videos
-We generate videos using FFmpeg. The input images are from the images we
-generate from the image testing. We create 5 vidoes, 1 which is longer than the
-others, to ensure longer videos work fine.
+The scripts under `tests/` prepare larger datasets for manual runs against
+dedicated test buckets. The default image set has five directories of 1,500
+images each for testing paginated listings. Video generation uses FFmpeg
+and the generated images. PDF generation uses `lorem-text`, Vim and `ps2pdf`.
 
-## PDFs
-We use the python `lorem-text` library to generate random paragraphs of text, then
-`vim` to convert the text to a postscript file, and finally `ps2pdf` to create PDFs.
+The upload scripts read credentials from the ignored files `tests/aws.keys`
+or `tests/gs.key`. The first sets `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`. The second sets `TOKEN_FILE` to the path of a
+temporary service account JSON file. The GCS upload removes that file.
 
-## Creating Workflow test environment
+From a fixture directory such as `tests/images`, after generating the data,
+run the command for your provider.
 
-The data is structured that you should go in each directory and run something
-like
+```bash
+bash upload.sh -p s3 -b "$S3_TEST_BUCKET"
+bash upload.sh -p gs -b "$GCS_TEST_BUCKET"
 ```
-( ../aws.keys && bash upload.sh -p s3 -b wf-ingest-from-bucket-test-data )
-( ../gs.key && bash upload.sh -p gs -b wf-ingest-from-bucket-test-data )
-```
-
-where aws.keys looks like:
-```
-AWS_ACCESS_KEY_ID="BLAH"
-AWS_SECRETE_ACCESS_KEY="BLAH"
-```
-and gs.key:
-```
-CRED='json_here'
-TOKEN_FILE=$(mktemp /tmp/gcp-auth.XXXXXX.json)
-exec 3>"$TOKEN_FILE"
-
-echo "$CREDS" >&3
-exec 3>&-
-GOOGLE_APPLICATION_CREDENTIALS="$TOKEN_FILE"
-```
-
-this is done to make it easy to change how the tests work - just change what
-bucket you load to and then you can work on it without impariling the github
-action that runs when people go to checkin.

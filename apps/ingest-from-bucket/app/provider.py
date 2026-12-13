@@ -34,9 +34,11 @@ class GCSProvider(Provider):
             import json
             from google.oauth2 import service_account
 
-            account_json = json.loads(self.credentials)
-            creds = service_account.Credentials.from_service_account_info(account_json)
-            self.client = self.storage.Client( credentials=creds)
+            # The Storage SDK uses anonymous credentials with STORAGE_EMULATOR_HOST.
+            creds = None
+            if self.credentials:
+                creds = service_account.Credentials.from_service_account_info(json.loads(self.credentials))
+            self.client = self.storage.Client(credentials=creds)
         except Exception as e:
             logger.error(f"Failed to create client for gs: {e}")
             return False

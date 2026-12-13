@@ -1,5 +1,6 @@
 #bucket_loader.py - ApertureData's bucket loading workflow
 import logging
+import os
 import sys
 from uuid import uuid4
 
@@ -97,11 +98,11 @@ def get_args():
 
     obj.add_argument("--cloud-provider",type=str, choices=["s3","gs"], required=True,
             help="Whether the workflow should ingest supported image types")
-    obj.add_argument("--aws-access-key-id",type=str,default=None,
+    obj.add_argument("--aws-access-key-id",type=str,default=None,hidden=True,
             help="The AWS Access Key for loading data using AWS") 
-    obj.add_argument("--aws-secret-access-key",type=str,default=None,
+    obj.add_argument("--aws-secret-access-key",type=str,default=None,hidden=True,
             help="The AWS Secret Key for loading data using AWS")
-    obj.add_argument("--gcp-service-account-key",type=str, default = None,
+    obj.add_argument("--gcp-service-account-key",type=str, default=None,hidden=True,
             help="The service account information for loading data using GCP") 
     obj.add_argument("--bucket",type=str,required=True,
             help="Which bucket to ingest data from") 
@@ -156,7 +157,7 @@ def get_args():
             sys.exit(1)
     elif params.cloud_provider == "gs":
         logger.info("Loading from GCP")
-        if not params.gcp_service_account_key:
+        if not params.gcp_service_account_key and not os.getenv("STORAGE_EMULATOR_HOST"):
             logger.error("Workflow cannot proceed, missing configuration for GS")
             sys.exit(1)
     params.spec_id_created = params.spec_id is None

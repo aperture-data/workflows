@@ -1,0 +1,79 @@
+x-database: &database
+  DB_HOST: lenz
+  DB_PORT: 55551
+  DB_USER: admin
+  DB_PASS: admin
+  CA_CERT: /ca/ca.crt
+
+x-workflow: &workflow
+  <<: *database
+  WF_INGEST_IMAGES: "true"
+  WF_INGEST_VIDEOS: "true"
+  WF_INGEST_PDFS: "true"
+  WF_ADD_OBJECT_PATHS: "true"
+
+services:
+  s3:
+    image: motoserver/moto:5.1.17@sha256:0361ac8f0cc6687dcf3835da1d60e31cf457fb0d49229d56586f2aa5c510f170
+
+  gcs:
+    image: fsouza/fake-gcs-server:1.52.3@sha256:666f86b873120818b10a5e68d99401422fcf8b00c1f27fe89599c35236f48b4c
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://gcs:4443", "-backend", "memory"]
+
+  seed:
+    image: aperturedata/workflows-ingest-from-bucket:${VERSION}
+    depends_on:
+      lenz:
+        condition: service_healthy
+      s3:
+        condition: service_started
+      gcs:
+        condition: service_started
+    environment:
+      AWS_ENDPOINT_URL_S3: http://s3:5000
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      STORAGE_EMULATOR_HOST: http://gcs:4443
+      GOOGLE_CLOUD_PROJECT: test-project
+    volumes:
+      - ./apps/ingest-from-bucket/test:/tests:ro
+    command: ["python", "/tests/seed.py"]
+
+  ingest-from-bucket:
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      <<: *workflow
+      WF_BUCKET: test-s3
+      WF_CLOUD_PROVIDER: s3
+      AWS_ENDPOINT_URL_S3: http://s3:5000
+      WF_AWS_ACCESS_KEY_ID: test
+      WF_AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - ./ca:/ca:ro
+
+  ingest-gcs:
+    image: aperturedata/workflows-ingest-from-bucket:${VERSION}
+    depends_on:
+      ingest-from-bucket:
+        condition: service_completed_successfully
+    environment:
+      <<: *workflow
+      WF_BUCKET: test-gs
+      WF_CLOUD_PROVIDER: gs
+      STORAGE_EMULATOR_HOST: http://gcs:4443
+      GOOGLE_CLOUD_PROJECT: test-project
+    volumes:
+      - ./ca:/ca:ro
+
+  tests:
+    image: aperturedata/workflows-ingest-from-bucket:${VERSION}
+    depends_on:
+      ingest-gcs:
+        condition: service_completed_successfully
+    environment: *database
+    volumes:
+      - ./ca:/ca:ro
+      - ./apps/ingest-from-bucket/test:/tests:ro
+    command: ["python", "/tests/check.py"]

@@ -291,7 +291,6 @@ class WorkflowSpec:
             otype = "Entity"
         runq = self.get_run_find_query(run_id)
         linkq = runq + [{f'Find{otype}': {'_ref': 3,
-                                          'is_connected_to': {'ref': 2},
                                           'constraints': predicate('wf_workflow_id',
                                                                    '==',
                                                                    run_id),
