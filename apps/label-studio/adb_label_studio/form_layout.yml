@@ -37,7 +37,7 @@ ImportStorage:
       - type: json
         name: constraints
         label: Image Constraints (optional)
-        description: ApertureDB FindImage constraints (see https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/constraints)
+        description: ApertureDB FindImage constraints (see https://docs.aperturedata.io/query-reference/parameters/constraints)
       - type: toggle
         name: as_format_jpg
         label: Convert Images to JPEG
@@ -47,7 +47,7 @@ ImportStorage:
       - type: json
         name: pred_constraints
         label: Prediction Constraints (optional)
-        description: ApertureDB constraints on bounding box predictions (see https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/constraints)
+        description: ApertureDB constraints on bounding box predictions (see https://docs.aperturedata.io/query-reference/parameters/constraints)
       - type: number
         name: limit
         label: Limit

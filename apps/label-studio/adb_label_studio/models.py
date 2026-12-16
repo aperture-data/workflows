@@ -144,7 +144,7 @@ class ApertureDBImportStorageBase(ApertureDBStorageMixin, ImportStorage):
         _("constraints"),
         blank=True,
         null=True,
-        help_text="ApertureDB FindImage constraints (see https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/constraints)",
+        help_text="ApertureDB FindImage constraints (see https://docs.aperturedata.io/query-reference/parameters/constraints)",
     )
 
     predictions = models.BooleanField(
@@ -157,7 +157,7 @@ class ApertureDBImportStorageBase(ApertureDBStorageMixin, ImportStorage):
         _("constraints"),
         blank=True,
         null=True,
-        help_text="ApertureDB constraints on bounding box predictions (see https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/constraints)",
+        help_text="ApertureDB constraints on bounding box predictions (see https://docs.aperturedata.io/query-reference/parameters/constraints)",
     )
 
     limit = models.PositiveIntegerField(

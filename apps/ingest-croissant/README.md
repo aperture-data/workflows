@@ -17,7 +17,7 @@ After a successful Croissant ingestion, the following types of objects are typic
 - **Blob**: Any binary data (e.g., files, documents) is stored as blobs.
 
 
-The exact set of objects depends on the structure and content of the Croissant dataset. For more details, see the [ApertureDB ingestion documentation](https://docs.aperturedata.io/HowToGuides/Ingestion/Ingestion/Ingestion).
+The exact set of objects depends on the structure and content of the Croissant dataset. For more details, see the [ApertureDB ingestion documentation](https://docs.aperturedata.io/guides/data/ingestion/overview).
 
 
 ## Running in docker

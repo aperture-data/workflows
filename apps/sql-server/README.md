@@ -81,7 +81,7 @@ SELECT A.*, C.*
 ## Object retrieval
 
 Certain ApertureDB system object types have associated binary data, known as blobs.
-It is possible to retrieve these blobs in SQL, and even perform certain transformations on them, using the ApertureDB [operations](https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/operations) feature.
+It is possible to retrieve these blobs in SQL, and even perform certain transformations on them, using the ApertureDB [operations](https://docs.aperturedata.io/query-reference/parameters/operations) feature.
 
 Objects retrieval can be expensive because the blobs can be arbitrarily large.
 For this reason, ApertureDB only returns blobs when they are explicitly requested.
@@ -116,7 +116,7 @@ Certain tables also have special control columns that manipulate the returned bl
 
 The `system."image:Images"` table provides:
 * **`_as_format`**: This controls the content type of the returned image, and can be either "png" or "jpg".
-* **`_operations`**:  This applies an [operations](https://docs.aperturedata.io/query_language/Reference/shared_command_parameters/operations) pipeline. It should always be a call to the provided `OPERATIONS` function, which in turn should be passed invocations of functions from the list: `THRESHOLD`, `RESIZE`, `CROP`, `ROTATE`, `FLIP`. See the ApertureDB documentation for the parameters of these functions.
+* **`_operations`**:  This applies an [operations](https://docs.aperturedata.io/query-reference/parameters/operations) pipeline. It should always be a call to the provided `OPERATIONS` function, which in turn should be passed invocations of functions from the list: `THRESHOLD`, `RESIZE`, `CROP`, `ROTATE`, `FLIP`. See the ApertureDB documentation for the parameters of these functions.
 
 For example:
 ```sql
@@ -142,8 +142,8 @@ On tables in the `descriptor` schema, there is a special column `_find_similar` 
 * **`text`**: A text string to embed and search for
 * **`image`**: A `BYTEA` binary blob to embed and search for
 * **`vector`**: An explicit JSONB vector of numbers to search for.
-* **`k`**: (Default 10) The number of results to retrieve. See `k_neighbors` in [FindDescriptor](https://docs.aperturedata.io/query_language/Reference/descriptor_commands/desc_commands/FindDescriptor)
-* **`knn_first`**: (Default TRUE) Whether to perform the vector search before or after applying constraints. See `knn_first` in [FindDescriptor](https://docs.aperturedata.io/query_language/Reference/descriptor_commands/desc_commands/FindDescriptor)
+* **`k`**: (Default 10) The number of results to retrieve. See `k_neighbors` in [FindDescriptor](https://docs.aperturedata.io/query-reference/commands/descriptors/FindDescriptor)
+* **`knn_first`**: (Default TRUE) Whether to perform the vector search before or after applying constraints. See `knn_first` in [FindDescriptor](https://docs.aperturedata.io/query-reference/commands/descriptors/FindDescriptor)
 
 Exactly one of `text`, `image` and `vector` should be specified.
 
