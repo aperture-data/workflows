@@ -13,7 +13,13 @@ TEST_LOG=$BIN_DIR/test.log
 export ROOT_DIR=$BIN_DIR/../..
 COMPOSE_PROJECT_NAME="$(basename $BIN_DIR)"
 SANDBOXED_COMPOSE_PROJECT_NAME="${RUNNER_NAME}-${COMPOSE_PROJECT_NAME}"
-
+compose_down_args=(--remove-orphans)
+# Self-hosted runners can retain a seeded database even after Compose down.
+# Only remove volumes for a project dedicated to this CI attempt.
+if [[ $CI_RUN == 1 && -n ${GITHUB_RUN_ID:-} && -n ${GITHUB_RUN_ATTEMPT:-} ]]; then
+  SANDBOXED_COMPOSE_PROJECT_NAME="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${COMPOSE_PROJECT_NAME}"
+  compose_down_args+=(--volumes)
+fi
 
 COMPOSE_MAIN="$ROOT_DIR/docker-compose.yml"
 COMPOSE_SCRIPT="$ROOT_DIR/compose.sh"
@@ -44,8 +50,8 @@ cleanup() {
       echo "Test state metadata collection failed."
     rm -f "$metadata_log"
   fi
-  $COMMAND logs | tee -a $TEST_LOG
-  $COMMAND down --remove-orphans || true
+  $COMMAND logs | tee -a "$TEST_LOG" || true
+  $COMMAND down "${compose_down_args[@]}" || true
 }
 
 final_banner() {
