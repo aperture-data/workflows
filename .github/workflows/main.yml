@@ -45,13 +45,6 @@ jobs:
       small: ${{ steps.matrix.outputs.small }}
       large: ${{ steps.matrix.outputs.large }}
     steps:
-      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
-      # takes from it, so mask the token before any step can print it.
-      - name: Mask the Docker Hub token
-        env:
-          DOCKERHUB: ${{ secrets.DOCKERHUB }}
-        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
-
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -84,8 +77,8 @@ jobs:
       - name: Log in to Docker Hub for the private workflows runtime
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
-          username: ${{ fromJson(secrets.DOCKERHUB || '{}').username }}
-          password: ${{ fromJson(secrets.DOCKERHUB || '{}').password }}
+          username: aperturedata
+          password: ${{ secrets.DOCKERHUB }}
 
       # jupyterlab builds on the CPU notebook, the other apps on the wheels.
       - name: Resolve the SDK wheels and the CPU notebook
@@ -153,13 +146,6 @@ jobs:
       WORKFLOWS_REF: ${{ needs.get-version.outputs.workflows-ref }}
       INPUT_HASH: ${{ needs.get-version.outputs.base-hash }}
     steps:
-      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
-      # takes from it, so mask the token before any step can print it.
-      - name: Mask the Docker Hub token
-        env:
-          DOCKERHUB: ${{ secrets.DOCKERHUB }}
-        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
-
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -170,8 +156,8 @@ jobs:
       - name: Log in to Docker Hub for the private workflows runtime
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
-          username: ${{ fromJson(secrets.DOCKERHUB || '{}').username }}
-          password: ${{ fromJson(secrets.DOCKERHUB || '{}').password }}
+          username: aperturedata
+          password: ${{ secrets.DOCKERHUB }}
 
       - name: Reuse the base of an earlier run with the same inputs
         id: reuse
@@ -199,21 +185,14 @@ jobs:
       VERSION: ${{ needs.get-version.outputs.version }}
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
     steps:
-      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
-      # takes from it, so mask the token before any step can print it.
-      - name: Mask the Docker Hub token
-        env:
-          DOCKERHUB: ${{ secrets.DOCKERHUB }}
-        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
-
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Log in to Docker Hub
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
-          username: ${{ fromJson(secrets.DOCKERHUB).username }}
-          password: ${{ fromJson(secrets.DOCKERHUB).password }}
+          username: aperturedata
+          password: ${{ secrets.DOCKERHUB }}
 
       - name: Pull the base
         run: bash scripts/ci-base-image.sh pull "$BASE_IMAGE" "aperturedata/workflows-base:$VERSION"
@@ -241,17 +220,10 @@ jobs:
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
 
     steps:
-      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
-      # takes from it, so mask the token before any step can print it.
-      - name: Mask the Docker Hub token
-        env:
-          DOCKERHUB: ${{ secrets.DOCKERHUB }}
-        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
-
       - name: Log in to Docker Hub
         env:
-          DOCKERHUB_USERNAME: ${{ fromJson(secrets.DOCKERHUB).username }}
-          DOCKERHUB_PASSWORD: ${{ fromJson(secrets.DOCKERHUB).password }}
+          DOCKERHUB_USERNAME: aperturedata
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB }}
         run: |
           printf '%s' "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
 
@@ -331,17 +303,10 @@ jobs:
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
 
     steps:
-      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
-      # takes from it, so mask the token before any step can print it.
-      - name: Mask the Docker Hub token
-        env:
-          DOCKERHUB: ${{ secrets.DOCKERHUB }}
-        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
-
       - name: Log in to Docker Hub
         env:
-          DOCKERHUB_USERNAME: ${{ fromJson(secrets.DOCKERHUB).username }}
-          DOCKERHUB_PASSWORD: ${{ fromJson(secrets.DOCKERHUB).password }}
+          DOCKERHUB_USERNAME: aperturedata
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB }}
         run: |
           printf '%s' "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
 
