@@ -100,7 +100,7 @@ Certain parameters are supported by all workflow images:
 The root [`VERSION`](VERSION) file specifies the release version in `MAJOR.MINOR.PATCH` format (for example, `1.0.0`), with no prefix or leading zeros.
 Update and commit this file for each release. A push to `main` publishes application images using that exact tag, for example `aperturedata/workflows-rag:1.0.11`. An SDK update from infra can rebuild affected images under the current release tag. Once the build and test jobs succeed, CI reports the version to infra.
 
-Pull requests and manual CI runs build and test local images with temporary `pr-...` and `adhoc-...` tags. CI passes the shared base image to the app jobs as a workflow artifact. To build the base locally, run `bash base/docker/build.sh`.
+Pull requests and manual CI runs build and test local images with temporary `pr-...` and `adhoc-...` tags. CI passes the shared base image to the app jobs through the private Docker Hub repository `aperturedata/workflows-base`, tagged `ci-<input hash>`, so a run with the same base inputs and version reuses it. Runs on `main` delete the `ci-` tags no run has pushed or pulled for a week. To build the base locally, run `bash base/docker/build.sh`.
 
 There is a `build.sh` script in the `/apps` directory that can be used to build any of the workflow images. Either invoke it with a workflow name as a parameter:
 ```
