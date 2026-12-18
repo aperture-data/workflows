@@ -15,8 +15,9 @@
 #       Pull the base and tag it locally as <image>.
 #   ci-base-image.sh sweep <repo> <days>
 #       Delete the ci-<hash> tags of <repo> not pushed or pulled for <days>
-#       days. Needs DOCKERHUB_USERNAME and DOCKERHUB_PASSWORD with delete
-#       access. DRY_RUN=1 only lists them.
+#       days. Needs DOCKERHUB_USERNAME and DOCKERHUB_PASSWORD for a Docker
+#       Hub user that can delete tags; the organization access token CI
+#       uses cannot reach the Hub API. DRY_RUN=1 only lists them.
 #
 # Needs docker, oras, jq and curl, and a docker login with access to <repo>.
 set -euo pipefail

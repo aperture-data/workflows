@@ -45,6 +45,13 @@ jobs:
       small: ${{ steps.matrix.outputs.small }}
       large: ${{ steps.matrix.outputs.large }}
     steps:
+      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
+      # takes from it, so mask the token before any step can print it.
+      - name: Mask the Docker Hub token
+        env:
+          DOCKERHUB: ${{ secrets.DOCKERHUB }}
+        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -146,6 +153,13 @@ jobs:
       WORKFLOWS_REF: ${{ needs.get-version.outputs.workflows-ref }}
       INPUT_HASH: ${{ needs.get-version.outputs.base-hash }}
     steps:
+      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
+      # takes from it, so mask the token before any step can print it.
+      - name: Mask the Docker Hub token
+        env:
+          DOCKERHUB: ${{ secrets.DOCKERHUB }}
+        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -185,6 +199,13 @@ jobs:
       VERSION: ${{ needs.get-version.outputs.version }}
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
     steps:
+      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
+      # takes from it, so mask the token before any step can print it.
+      - name: Mask the Docker Hub token
+        env:
+          DOCKERHUB: ${{ secrets.DOCKERHUB }}
+        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -220,6 +241,13 @@ jobs:
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
 
     steps:
+      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
+      # takes from it, so mask the token before any step can print it.
+      - name: Mask the Docker Hub token
+        env:
+          DOCKERHUB: ${{ secrets.DOCKERHUB }}
+        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
+
       - name: Log in to Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ fromJson(secrets.DOCKERHUB).username }}
@@ -303,6 +331,13 @@ jobs:
       BASE_IMAGE: ${{ needs.build-base.outputs.image }}
 
     steps:
+      # GitHub masks the whole DOCKERHUB secret but not the fields fromJson
+      # takes from it, so mask the token before any step can print it.
+      - name: Mask the Docker Hub token
+        env:
+          DOCKERHUB: ${{ secrets.DOCKERHUB }}
+        run: echo "::add-mask::$(jq -r '.password // empty' <<< "$DOCKERHUB")"
+
       - name: Log in to Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ fromJson(secrets.DOCKERHUB).username }}
@@ -352,21 +387,6 @@ jobs:
         if: (github.event_name == 'push' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
         run: |
           bash scripts/push-app.sh "${{ matrix.app }}"
-
-  sweep-ci-bases:
-    # Docker Hub keeps every aperturedata/workflows-base:ci-<hash> until this
-    # deletes it. A failure here leaves old bases behind but fails nothing else.
-    if: (github.event_name == 'push' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Delete the CI bases unused for a week
-        env:
-          DOCKERHUB_USERNAME: ${{ fromJson(secrets.DOCKERHUB).username }}
-          DOCKERHUB_PASSWORD: ${{ fromJson(secrets.DOCKERHUB).password }}
-        run: bash scripts/ci-base-image.sh sweep aperturedata/workflows-base 7
 
   update-version:
     needs: [get-version, build-base, test-base, build-test-apps-small, build-test-apps-large]
