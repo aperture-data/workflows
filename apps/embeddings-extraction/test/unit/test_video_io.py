@@ -58,8 +58,8 @@ class VideoIOTests(unittest.TestCase):
         self.embedder.embed_images.return_value = self.vectors
         self.response = [{'FindVideo': {'status': 0, 'returned': 1, 'entities': [
             {'_uniqueid': 'video', '_frame_count': 8, '_fps': 2}]}}]
-        self.extracted = [{'FindVideo': {'status': 0}},
-                          {'ExtractFrames': {'status': 0, 'returned': 4}}]
+        self.extracted = [{'FindVideo': {'status': 0, 'returned': 4, 'blobs_start': 0,
+                                         'entities': [{'_blobs_start': 0, '_blobs_count': 4}]}}]
 
     def handle(self):
         return self.generator.response_handler([], [], self.response, [])
@@ -69,8 +69,17 @@ class VideoIOTests(unittest.TestCase):
 
     def test_failed_frame_extraction_never_embeds_or_attempts_completion(self):
         self.generator._execute_fresh = Mock(return_value=(
-            1, [{'ExtractFrames': {'status': -1}}], []))
+            1, [{'FindVideo': {'status': -1}}], []))
         with self.assertRaises(RuntimeError):
+            self.handle()
+        self.embedder.embed_images.assert_not_called()
+        self.assertEqual(self.generator._execute_fresh.call_count, 1)
+
+    def test_unavailable_frame_never_embeds_or_attempts_completion(self):
+        self.frames[1] = b''
+        self.generator._execute_fresh = Mock(return_value=(
+            0, self.extracted, self.frames))
+        with self.assertRaisesRegex(RuntimeError, "Missing video frame"):
             self.handle()
         self.embedder.embed_images.assert_not_called()
         self.assertEqual(self.generator._execute_fresh.call_count, 1)
@@ -146,7 +155,15 @@ class VideoIOTests(unittest.TestCase):
         write_client.close.assert_called_once_with()
         self.assertFalse(self.pool.borrowed)
         extraction = self.execute.call_args_list[0].args[1]
-        self.assertEqual(extraction[1]['ExtractFrames']['frame_spec'], [0, 2, 4, 6])
+        self.assertEqual(extraction, [{'FindVideo': {
+            'constraints': predicate('_uniqueid', '==', 'video'),
+            'blobs': True,
+            'as_image_container': 'jpg',
+            'operations': [
+                {'type': 'frames', 'numbers': [0, 2, 4, 6]},
+                {'type': 'resize', 'width': 224, 'height': 224},
+            ],
+        }}])
         write = self.execute.call_args_list[1].args[1]
         clips = [command['AddClip']['frame_number_range']
                  for command in write if 'AddClip' in command]

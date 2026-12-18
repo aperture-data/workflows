@@ -125,34 +125,32 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(f"Invalid video response: {response}") from exc
 
-        for i, entity in enumerate(entities):
+        for entity in entities:
             uniqueid = entity["_uniqueid"]
             frame_count = entity["_frame_count"]
             fps = entity["_fps"]
             frames_per_sample = math.ceil(fps/self.sample_rate_fps)
             frame_spec = list(range(0, frame_count, frames_per_sample))
-            query = [
-                {'FindVideo': {'_ref': i + 1, 'constraints': predicate('_uniqueid', '==', uniqueid)}}]
-            query.append({
-                "ExtractFrames": {
-                    "video_ref": i + 1,
-                    "frame_spec": frame_spec,
-                    "as_format": "jpg",
+            query = [{
+                "FindVideo": {
+                    "constraints": predicate('_uniqueid', '==', uniqueid),
+                    "blobs": True,
+                    "as_image_container": "jpg",
                     "operations": [
-                        {
-                            "type": "resize",
-                            "width": 224,
-                            "height": 224
-                        }
-                    ]
+                        {"type": "frames", "numbers": frame_spec},
+                        {"type": "resize", "width": 224, "height": 224},
+                    ],
                 }
-            })
+            }]
             status, frame_response, frame_blobs = self._execute_fresh(query)
             if status != 0:
                 raise RuntimeError(f"Frame extraction failed: {frame_response}")
             if len(frame_blobs) != len(frame_spec):
                 raise RuntimeError(
                     f"Expected {len(frame_spec)} frames, got {len(frame_blobs)}")
+            # FindVideo returns an empty blob for an unavailable position.
+            if not all(frame_blobs):
+                raise RuntimeError("Missing video frame in sampled images")
             embeddings = self.frames_to_embeddings(frame_blobs)
             if len(embeddings) != len(frame_spec):
                 raise RuntimeError(
