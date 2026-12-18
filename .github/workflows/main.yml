@@ -258,26 +258,10 @@ jobs:
             bash ../build.sh
           fi
 
-      - name: Upload workflow test results
-        if: always() && (matrix.app == 'ocr-extraction' || matrix.app == 'embeddings-extraction')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: test-results-${{ matrix.app }}
-          path: apps/${{ matrix.app }}/test-results/*.xml
-          if-no-files-found: ignore
-
       - name: Verify embedding phase metadata
         if: always() && matrix.app == 'embeddings-extraction'
         run: |
           jq -e '.phase and (.exit_code | type == "number") and (.containers | type == "array")' apps/embeddings-extraction/test-results/test-state.json
-
-      - name: Upload embedding phase metadata
-        if: always() && matrix.app == 'embeddings-extraction'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: phase-state-embeddings-extraction
-          path: apps/embeddings-extraction/test-results/test-state.json
-          if-no-files-found: error
 
       - name: Push to docker (on main)
         # Only push to docker when merged to main
@@ -336,16 +320,6 @@ jobs:
           else
             bash ../build.sh
           fi
-
-      # ⬇️ Upload logs even if the tests fail
-      - name: Upload test logs
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: test-logs-${{ matrix.app }}
-          path: |
-            apps/${{ matrix.app }}/test.log
-          if-no-files-found: ignore
 
       - name: Push to docker (on main)
         # Only push to docker when merged to main
