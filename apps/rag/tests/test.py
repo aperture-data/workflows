@@ -63,7 +63,7 @@ if __name__ == "__main__":
               "should_have": ["A page saying We cannot pass a reference to if_not_found",
                               ]},
              {"question": "what distance metrics does aperturedb support?",
-              "should_have": ["https://docs.aperturedata.io/query-reference/commands/database/CreateIndex#vector-indexes",
+              "should_have": ["https://docs.aperturedata.io/query-reference/commands/indexes/CreateIndex#vector-indexes",
                               ],
               "hallucination": 2,
               "conciseness": 2},
