@@ -1,6 +1,6 @@
 # Server compatibility
 
-Workflow release `1.0.13` targets ApertureDB server 1.0.0 and uses the Python SDK and workflows runtime from SDK release 1.0.3.
+These workflows use ApertureDB server 1.0.0 with protocol v3 and the Python SDK and workflows runtime from SDK release 1.0.3.
 Building from source requires Docker Hub pull access to the private
 `aperturedata/aperturedb-workflows` wheel. Run `docker login` before building.
 ORAS reads the Docker credentials. Prebuilt workflow images already include

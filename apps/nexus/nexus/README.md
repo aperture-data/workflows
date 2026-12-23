@@ -176,7 +176,7 @@ aperture-nexus v0.2.1 is not yet on PyPI. Install directly from the repository:
 ```bash
 git clone https://github.com/aperture-data/aperture-nexus
 cd aperture-nexus
-python -m pip install .
+python -m pip install --upgrade "aperturedb>=1.0.3,<2" .
 ```
 
 Requires Python 3.10+ and an `aperturedb` SDK providing `QueryError` and
@@ -290,11 +290,14 @@ aperture-nexus requires a running ApertureDB instance.
 docker compose up -d
 ```
 
-Starts ApertureDB, the Lenz TCP gateway, and the ApertureDB Web UI from the
-published ApertureDB Docker Compose package
-(`aperturedata/aperturedb-compose-single-node`). `APERTUREDB_VERSION` selects
-a release; the default is `latest`. Data persists across restarts. aperture-nexus connects on port `55556`
-by default.
+The published ApertureDB Docker Compose package
+(`aperturedata/aperturedb-compose-single-node`) starts the database, Lenz,
+the proxy and the Web UI. `APERTUREDB_VERSION` selects the release and
+defaults to `latest`. Data persists across restarts.
+
+For local development, this stack enables plaintext TCP through the proxy
+on `127.0.0.1:55556`. The proxy also accepts native TLS on `127.0.0.1:55557`.
+Set `APERTUREDB_PORT` and `APERTUREDB_TLS_PORT` to change those host ports.
 
 ```
 docker compose down      # stop (data preserved)
