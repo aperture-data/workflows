@@ -10,7 +10,7 @@ services:
     image: aperturedata/workflows-base:${VERSION:?Run the check via constraints.sh}
     pull_policy: never
     depends_on:
-      - aperturedb
+      - occipital
       - http-proxy
     volumes:
       - ../..:/apps:ro

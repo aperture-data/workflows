@@ -1,7 +1,7 @@
 # Merged into the ApertureDB Docker Compose package by docker-compose.yml.
 services:
     # Workflows and their tests wait for the database and the gateway.
-    aperturedb:
+    occipital:
         healthcheck:
             test:
                 - CMD-SHELL
@@ -12,7 +12,7 @@ services:
 
     lenz:
         depends_on:
-            aperturedb:
+            occipital:
                 condition: service_healthy
         healthcheck:
             test:

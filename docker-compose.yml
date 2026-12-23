@@ -24,7 +24,7 @@ x-definitions:
         # scripts/check-published-inputs.sh compares this with the next build's inputs.
         com.aperturedata.input-hash: "${INPUT_HASH:-}"
 
-# The database stack (aperturedb, lenz, http-proxy, webui, and the ca service
+# The database stack (occipital, lenz, http-proxy, webui, and the ca service
 # that generates their certificate) comes from the published ApertureDB Docker
 # Compose package. APERTUREDB_VERSION selects a release; the default is dev,
 # the newest athena main release. aperturedb.compose.yml adds

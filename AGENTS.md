@@ -5,7 +5,7 @@ This repository contains ApertureDB workflows packaged as Docker images. It uses
 ## Architecture & Boundaries
 - `apps/`: Contains individual workflow projects (e.g., `embeddings-extraction`, `rag`, `jupyterlab`). Each acts as an independent Docker build but relies on root scripts.
 - `base/docker/`: Contains the base Ubuntu+Python Docker image that individual workflows build upon.
-- `docker-compose.yml` (at root): Provides shared services for testing. It includes the published ApertureDB Docker Compose package (the `aperturedb` database, the private `lenz` service, `http-proxy` and `webui`, and the `ca` service that generates the proxy certificate). `aperturedb.compose.yml` adds healthchecks and copies the certificate to `ca/ca.crt`, which workflows use as `CA_CERT`.
+- `docker-compose.yml` (at root): Provides shared services for testing. It includes the published ApertureDB Docker Compose package (the `occipital` database, the private `lenz` service, `http-proxy` and `webui`, and the `ca` service that generates the proxy certificate). `aperturedb.compose.yml` adds healthchecks and copies the certificate to `ca/ca.crt`, which workflows use as `CA_CERT`.
 
 ## Testing & Execution
 **Do not run `pytest` or python execution scripts directly on the host.** Workflows depend on complex interactions with the database and object storage. Execution and testing are entirely orchestrated via Docker Compose.
@@ -18,7 +18,7 @@ cd apps/<workflow-name>
 
 What `test.sh` does (orchestrated via root `.commonrc`):
 1. Builds the `base` image and the app image via `compose.sh`.
-2. Starts `aperturedb`, `lenz` and the `http-proxy` gateway locally.
+2. Starts `occipital`, `lenz` and the `http-proxy` gateway locally.
 3. Frequently runs a `seed` container to populate synthetic data (see `apps/<workflow-name>/test/docker-compose.yml`).
 4. Executes the main workflow container.
 5. Runs a `tests` container (which executes `pytest` internally) and reports success/failure based on the exit code.

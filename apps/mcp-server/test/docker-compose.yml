@@ -15,7 +15,7 @@ services:
   seed:
     image: aperturedata/workflows-mcp-server-tests:${VERSION:-latest}
     depends_on:
-      aperturedb:
+      occipital:
         condition: service_healthy
       http-proxy:
         condition: service_healthy
