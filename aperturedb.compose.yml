@@ -5,7 +5,7 @@ services:
         healthcheck:
             test:
                 - CMD-SHELL
-                - "bash -c 'echo > /dev/tcp/127.0.0.1/$${ADB_PORT:-55555}'"
+                - "bash -c 'echo > /dev/tcp/127.0.0.1/55555'"
             interval: 2s
             timeout: 1s
             retries: 60
@@ -14,8 +14,6 @@ services:
         depends_on:
             aperturedb:
                 condition: service_healthy
-            ca-export:
-                condition: service_completed_successfully
         healthcheck:
             test:
                 - CMD-SHELL
@@ -23,11 +21,24 @@ services:
             interval: 2s
             timeout: 1s
             retries: 60
-        # Workflows reach lenz on the project network only.
-        ports: !reset []
 
-    # Workflows trust the generated certificate as /ca/ca.crt. It is valid
-    # for lenz and http-proxy.
+    http-proxy:
+        depends_on:
+            lenz:
+                condition: service_healthy
+            ca-export:
+                condition: service_completed_successfully
+        healthcheck:
+            test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8082/ready', timeout=1)"]
+            interval: 2s
+            timeout: 2s
+            retries: 60
+        # Workflow clients use native TLS only on the project network.
+        ports: !override
+            - "${GATEWAY:-}:${HTTP_PORT:-8087}:8081"
+            - "${GATEWAY:-}:${HTTPS_PORT:-8443}:8443"
+
+    # Workflows trust the proxy's certificate as /ca/ca.crt.
     ca-export:
         image: alpine:3
         depends_on:

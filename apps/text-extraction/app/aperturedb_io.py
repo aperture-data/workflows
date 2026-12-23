@@ -1,8 +1,7 @@
 from aperturedb_workflows.text_extraction.schema import CrawlDocument, Segment, ImageBlock, FullTextBlock
-from typing import Iterator, Optional, Tuple
+from typing import Iterator
 from uuid import uuid4
 import math
-import json
 from datetime import datetime, timezone
 from aperturedb.CommonLibrary import create_connector, execute_query
 import logging
@@ -36,20 +35,9 @@ class AperturedbIO:
             prolog=self._batcher_prolog)
         self.current_document = None
 
-    def execute_query(self,
-                      query: Iterator[dict],
-                      blobs: Optional[Iterator[bytes]] = [],
-                      success_statuses=[0],
-                      strict_response_validation=True,
-                      ) -> Tuple[list[dict], list[bytes]]:
-        """Execute a query on ApertureDB and return the results
-
-        TODO: Support mock
-        """
-        status, results, result_blobs = execute_query(
-            client=self.db,
-            query=query,
-            blobs=blobs, strict_response_validation=strict_response_validation, success_statuses=success_statuses
+    def execute_query(self, query, blobs=None, success_statuses=(0,)):
+        _, results, result_blobs = execute_query(
+            self.db, query, blobs, success_statuses=success_statuses, raise_on_error=True
         )
         return results, result_blobs
 
@@ -59,7 +47,7 @@ class AperturedbIO:
     def __exit__(self, exc_type, exc_value, traceback):
         """Flush any remaining segments and update job document"""
         if exc_type is not None:
-            logger.error(f"Error during processing: {exc_value}")
+            return
         self.batcher.flush()
         self.create_run()
 

@@ -1,19 +1,11 @@
-# All access to the ApertureDB database should go through this module.
-# It uses a unix socket connection to connect to a proxy server that handles
-# authentication and pooling.
-#
-# The protocol is roughly based on the HTTP/REST protocol, but has no authentication, and supports a "status" field in the response.
+"""Database access through the SQL workflow's local connection pool."""
 
 import json
 import base64
 import uuid
-from typing import List, Optional, Tuple, Dict, Any, Literal
-import logging
-from datetime import datetime
+from typing import List, Optional, Tuple, Dict
 from .common import PROXY_SOCKET_PATH, UnixHTTPConnection
 from .schema import native_classes
-
-logger = logging.getLogger(__name__)
 
 
 def _multipart(boundary: str, query: List[dict], blobs: Optional[List[bytes]]) -> bytes:
@@ -40,10 +32,7 @@ def execute_query(
     json_query: List[dict],
     blobs: Optional[List[bytes]] = None,
     uds_path: str = PROXY_SOCKET_PATH,
-) -> Tuple[int, List[dict], Optional[List[bytes]]]:
-    start_time = datetime.now()
-    logger.debug(
-        f"Executing query: {json_query} with blobs: {len(blobs) if blobs else 0}")
+) -> Tuple[List[dict], List[bytes]]:
     boundary = "----apdb-" + uuid.uuid4().hex
     body = _multipart(boundary, json_query, blobs)
 
@@ -62,26 +51,14 @@ def execute_query(
     finally:
         conn.close()
 
-    if resp_status < 200 or resp_status >= 300:
-        logger.error(
-            f"HTTP error {resp_status} from ApertureDB proxy: {data.decode('utf-8')}")
-        raise RuntimeError(
-            f"HTTP error {resp_status} from ApertureDB proxy: {data.decode('utf-8')}"
-        )
-
-    try:
-        parsed = json.loads(data)
-        out_json = parsed["json"]
-    except Exception as e:
-        logger.error(f"Error parsing JSON: {e} {data=}")
-        raise
-
-    out_blobs = [base64.b64decode(s) for s in parsed.get("blobs", [])] or None
-    out_status = parsed.get('status', 0)
-    elapsed_time = datetime.now() - start_time
-    logger.debug(
-        f"Query executed successfully in {elapsed_time.total_seconds()} seconds, status: {out_status}, json: {json.dumps(out_json)[:200]}{'...' if len(json.dumps(out_json)) > 200 else ''}, blobs: {len(out_blobs) if out_blobs else 0}")
-    return out_status, out_json, out_blobs
+    if resp_status != 200:
+        try:
+            detail = json.loads(data)["detail"]
+        except (ValueError, TypeError, KeyError):
+            detail = "Invalid response from the query proxy."
+        raise RuntimeError(f"ApertureDB query failed (HTTP {resp_status}): {detail}")
+    parsed = json.loads(data)
+    return parsed["json"], [base64.b64decode(s) for s in parsed["blobs"]]
 
 
 _SCHEMA = None  # Global schema variable; see get_schema()
@@ -92,8 +69,8 @@ def get_schema() -> Dict:
     """Get the global schema. Lazy initialization."""
     global _SCHEMA
     if _SCHEMA is None:
-        _, response, _ = execute_query([{"GetSchema": {}}])
-        _SCHEMA = (response[0] or {}).get("GetSchema", {})
+        response, _ = execute_query([{"GetSchema": {}}])
+        _SCHEMA = response[0]["GetSchema"]
 
     return _SCHEMA
 
@@ -104,8 +81,6 @@ def get_classes(field, schema=None):
     if schema is None:
         schema = get_schema()
     if _INDEXES is None:
-        status, response, _ = execute_query([{"GetIndexes": {}}])
-        if status != 0:
-            raise RuntimeError(f"Cannot retrieve index metadata: {response}")
+        response, _ = execute_query([{"GetIndexes": {}}])
         _INDEXES = response[0]["GetIndexes"].get("indexes", [])
     return native_classes(field, schema, _INDEXES)

@@ -5,7 +5,7 @@ This repository contains ApertureDB workflows packaged as Docker images. It uses
 ## Architecture & Boundaries
 - `apps/`: Contains individual workflow projects (e.g., `embeddings-extraction`, `rag`, `jupyterlab`). Each acts as an independent Docker build but relies on root scripts.
 - `base/docker/`: Contains the base Ubuntu+Python Docker image that individual workflows build upon.
-- `docker-compose.yml` (at root): Provides shared services for testing. It includes the published ApertureDB Docker Compose package (the `aperturedb` database, the `lenz` gateway in front of it, `http-proxy` and `webui`, and the `ca` service that generates their certificate). `aperturedb.compose.yml` adds healthchecks and copies the certificate to `ca/ca.crt`, which workflows use as `CA_CERT`.
+- `docker-compose.yml` (at root): Provides shared services for testing. It includes the published ApertureDB Docker Compose package (the `aperturedb` database, the private `lenz` service, `http-proxy` and `webui`, and the `ca` service that generates the proxy certificate). `aperturedb.compose.yml` adds healthchecks and copies the certificate to `ca/ca.crt`, which workflows use as `CA_CERT`.
 
 ## Testing & Execution
 **Do not run `pytest` or python execution scripts directly on the host.** Workflows depend on complex interactions with the database and object storage. Execution and testing are entirely orchestrated via Docker Compose.
@@ -18,7 +18,7 @@ cd apps/<workflow-name>
 
 What `test.sh` does (orchestrated via root `.commonrc`):
 1. Builds the `base` image and the app image via `compose.sh`.
-2. Starts `aperturedb` and `lenz` (ApertureDB gateway) locally.
+2. Starts `aperturedb`, `lenz` and the `http-proxy` gateway locally.
 3. Frequently runs a `seed` container to populate synthetic data (see `apps/<workflow-name>/test/docker-compose.yml`).
 4. Executes the main workflow container.
 5. Runs a `tests` container (which executes `pytest` internally) and reports success/failure based on the exit code.
@@ -41,6 +41,6 @@ cd base/docker && bash build.sh
 ```
 
 ## Quirks & Conventions
-- **Docker Compose Dependencies:** Test execution relies on strict `depends_on` sequencing (`lenz` -> `seed` -> `workflow-app` -> `tests`). If you modify an app's testing compose file, ensure lifecycle conditions like `service_completed_successfully` are maintained so containers do not execute prematurely.
-- **Environment Variables:** Workflows expect ApertureDB connection/auth variables such as `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `CA_CERT`, and optionally `APERTUREDB_KEY`. During local tests, `DB_HOST` resolves to the `lenz` service.
+- **Docker Compose Dependencies:** Test execution relies on strict `depends_on` sequencing (`lenz` -> `http-proxy` -> `seed` -> `workflow-app` -> `tests`). If you modify an app's testing compose file, ensure lifecycle conditions like `service_completed_successfully` are maintained so containers do not execute prematurely.
+- **Environment Variables:** Workflows expect ApertureDB connection/auth variables such as `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `CA_CERT`, and optionally `APERTUREDB_KEY`. During local tests, use `DB_HOST=http-proxy` with native TLS on `DB_PORT=55555`.
 - **Code Standards:** There are no repo-wide linting, formatting, or pre-commit hooks enforced. Conform strictly to the style of the file you are modifying.

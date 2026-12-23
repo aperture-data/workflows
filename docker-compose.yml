@@ -62,7 +62,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-crawl-website:${VERSION}"
         image: aperturedata/workflows-crawl-website:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         environment:
             <<: *common-env
@@ -84,7 +84,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-embeddings-extraction:${VERSION}"
         image: aperturedata/workflows-embeddings-extraction:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         # Don't let this service kill your dev box
         # It's OK, but lets' not over compensate for it.
@@ -141,7 +141,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-jupyterlab:${VERSION}"
         image: aperturedata/workflows-jupyterlab:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         ports:
             - "8888:8888"
@@ -340,7 +340,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-ingest-croissant:${VERSION}"
         image: aperturedata/workflows-ingest-croissant:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         volumes:
             - ./ca:/ca
@@ -362,7 +362,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-dataset-ingestion:${VERSION}"
         image: aperturedata/workflows-dataset-ingestion:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         volumes:
             - ./ca:/ca
@@ -386,7 +386,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-dataset-ingestion-movies:${VERSION}"
         image: aperturedata/workflows-dataset-ingestion-movies:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         volumes:
             - ./ca:/ca
@@ -399,7 +399,7 @@ services:
         image: aperturedata/workflows-base:${VERSION}
         command: ["python3", "/seed/seed.py"]
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         volumes:
             - ./ca:/ca
@@ -417,7 +417,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-face-detection:${VERSION}"
         image: aperturedata/workflows-face-detection:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
             add-image:
                 condition: service_completed_successfully
@@ -437,7 +437,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-object-detection:${VERSION}"
         image: aperturedata/workflows-object-detection:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
             add-image:
                 condition: service_completed_successfully
@@ -458,7 +458,7 @@ services:
                 org.opencontainers.image.ref.name: "docker.io/aperturedata/workflows-caption-image:${VERSION}"
         image: aperturedata/workflows-caption-image:${VERSION}
         depends_on:
-            lenz:
+            http-proxy:
                 condition: service_healthy
         volumes:
             - ./ca:/ca

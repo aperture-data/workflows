@@ -12,8 +12,8 @@ cleanup() {
     rm -rf "$certdir"
 }
 trap cleanup EXIT
-# Native Lenz clients verify the generated stack certificate.
-run_compose up -d aperturedb lenz
-run_compose cp lenz:/etc/lenz/certificate/tls.crt "$certdir/ca.crt"
+# Native clients verify the generated stack certificate.
+run_compose up -d http-proxy
+run_compose cp http-proxy:/etc/aperturedb/certificate/tls.crt "$certdir/ca.crt"
 run_compose run --rm \
     -v "$certdir/ca.crt:/ca.crt:ro" -e CA_CERT=/ca.crt tests

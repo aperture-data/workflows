@@ -7,7 +7,7 @@ from functools import lru_cache, partial
 from io import BytesIO
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from aperturedb.CommonLibrary import create_connector
+from aperturedb.CommonLibrary import create_connector, execute_query
 from aperturedb.Configuration import Configuration
 from aperturedb.ConnectionPool import ConnectionPool
 from aperturedb.Constraints import predicate, to_expression
@@ -94,12 +94,6 @@ class ApertureDBStorageMixin(models.Model):
 
     secure_fields = ["password", "token", "aperturedb_key"]
 
-    @staticmethod
-    def _response_status(response):
-        statuses = [result["status"] for command in response for result in command.values()]
-        # A failed prerequisite must not be masked by a successful later command.
-        return next((status for status in statuses if status < 0), max(statuses))
-
     def has_permission(self, user):
         return can_access_project(self.project, user)
 
@@ -124,9 +118,7 @@ class ApertureDBStorageMixin(models.Model):
 
     def validate_connection(self, client=None):
         with self.pool().get_connection() as db:
-            response, _ = db.query([{"GetStatus": {}}])
-        if self._response_status(response) != 0:
-            raise ValueError("ApertureDB rejected the storage connection.")
+            execute_query(db, [{"GetStatus": {}}], raise_on_error=True)
 
     class Meta:
         abstract = True
@@ -190,10 +182,8 @@ class ApertureDBImportStorageBase(ApertureDBStorageMixin, ImportStorage):
             started = time.monotonic()
             with self.pool().get_connection() as db:
                 find_images["offset"] = offset
-                (res, _) = db.query([{"FindImage": find_images}])
+                _, res, _ = execute_query(db, [{"FindImage": find_images}], raise_on_error=True)
             logger.debug("Fetched image IDs at offset %s in %.3fs", offset, time.monotonic() - started)
-            if self._response_status(res) != 0:
-                raise ValueError(f"Failed to query images: {db.get_last_response_str()}")
             fe_result = res[0]["FindImage"]
             if fe_result["returned"] == 0:
                 return
@@ -314,10 +304,7 @@ class ApertureDBImportStorageBase(ApertureDBStorageMixin, ImportStorage):
             )
 
         with self.pool().get_connection() as db:
-            res, blobs = db.query(query)
-        status = self._response_status(res)
-        if status != 0:
-            raise ValueError(f"Error retrieving ApertureDB image data : {db.get_last_response_str()}")
+            _, res, blobs = execute_query(db, query, raise_on_error=True)
         if "entities" in res[0]["FindImage"]:
             for img_idx, img in enumerate(res[0]["FindImage"]["entities"]):
                 key = img["_uniqueid"]
@@ -371,14 +358,9 @@ class ApertureDBImportStorageBase(ApertureDBStorageMixin, ImportStorage):
         if self.as_format_jpg:
             req[0]["FindImage"]["as_format"] = "jpg"
         with self.pool().get_connection() as db:
-            res, blob = db.query(req)
+            _, res, blob = execute_query(db, req, success_statuses=(0, 1), raise_on_error=True)
         logger.debug("Fetched image %s in %.3fs", uniqueid, time.monotonic() - started)
-        status = self._response_status(res)
-        if status == 0:
-            return blob[0] if blob else None
-        if status == 1:  # empty
-            return None
-        raise ValueError(f"Error retrieving ApertureDB image data : {db.get_last_response_str()}")
+        return blob[0] if res[0]["FindImage"]["status"] == 0 and blob else None
 
     def scan_and_create_links(self):
         return self._scan_and_create_links(ApertureDBImportStorageLink)
@@ -501,10 +483,7 @@ class ApertureDBExportStorage(ApertureDBStorageMixin, ExportStorage):
             },
         ]
         with self.pool().get_connection() as db:
-            res, _ = db.query(query)
-        status = self._response_status(res)
-        if status != 0:
-            raise ValueError(f"Error saving annotation data to ApertureDB : {db.get_last_response_str()}")
+            _, res, _ = execute_query(db, query, raise_on_error=True)
         # Scan results to see if they exist or not, and which field to use as the id.
         bbox_id_fields = {}
         if "entities" in res[1]["FindBoundingBox"]:
@@ -622,10 +601,7 @@ class ApertureDBExportStorage(ApertureDBStorageMixin, ExportStorage):
             ref = ctx.ref + 1
 
         with self.pool().get_connection() as db:
-            res, _ = db.query(query)
-        status = self._response_status(res)
-        if status not in (0, 2):
-            raise ValueError(f"Error saving annotation data to ApertureDB : {db.get_last_response_str()}")
+            execute_query(db, query, success_statuses=(0, 2), raise_on_error=True)
 
         ApertureDBExportStorageLink.create(annotation, self)
 
@@ -654,10 +630,7 @@ class ApertureDBExportStorage(ApertureDBStorageMixin, ExportStorage):
         ]
 
         with self.pool().get_connection() as db:
-            res, _ = db.query(query)
-        status = self._response_status(res)
-        if status not in (0, 2):
-            raise ValueError(f"Error deleting annotation data from ApertureDB : {db.get_last_response_str()}")
+            execute_query(db, query, success_statuses=(0, 2), raise_on_error=True)
 
 
 def async_aperturedb_annotation_operation(annotation, operation):

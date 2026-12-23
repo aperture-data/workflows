@@ -66,8 +66,6 @@ class Retriever:
         return results
 
     def count(self):
-        status, response, _ = execute_query(self.client, [{"FindDescriptor": {
-            "with_class": self.descriptor_set, "results": {"count": True}}}])
-        if status != 0:
-            raise RuntimeError(f"Could not count descriptor class: {response}")
+        _, response, _ = execute_query(self.client, [{"FindDescriptor": {
+            "with_class": self.descriptor_set, "results": {"count": True}}}], raise_on_error=True)
         return response[0]["FindDescriptor"]["count"]

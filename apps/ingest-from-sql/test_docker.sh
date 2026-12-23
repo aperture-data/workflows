@@ -150,7 +150,6 @@ fi
 vars+=(-e WF_LOG_LEVEL="INFO")
 vars+=(--add-host host.docker.internal:host-gateway )
 vars+=(-e DB_HOST="host.docker.internal")
-#vars+=(-e DB_PORT="55551" )
 
 echo docker run --rm -it ${vars[@]} aperturedata/workflows-ingest-from-sql
 docker run --rm -it ${vars[@]} aperturedata/workflows-ingest-from-sql

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 import types
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -51,6 +52,33 @@ def fdw(monkeypatch):
     for name in list(sys.modules):
         if name.startswith(package_name + "."):
             del sys.modules[name]
+
+
+def test_query_proxy_returns_rows_and_binary_output_or_raises_without_replay(fdw, monkeypatch):
+    package, _ = fdw
+    api = importlib.import_module(package.__name__ + ".aperturedb")
+    connect = Mock()
+    monkeypatch.setattr(api, "UnixHTTPConnection", connect)
+    connection = connect.return_value
+    response = connection.getresponse.return_value
+    query = [{"FindImage": {}}]
+    rows = [{"FindImage": {"status": 0, "returned": 1}}]
+    response.status = 200
+    response.read.return_value = json.dumps({"json": rows, "blobs": ["AAE="]}).encode()
+    assert api.execute_query(query) == (rows, [b"\x00\x01"])
+    connection.close.assert_called_once()
+
+    response.status = 500
+    for body, message in [
+        (b'{"detail":"Query failed (outcome=unknown, code=write_unconfirmed)"}', "write_unconfirmed"),
+        (b"Internal server error", "Invalid response"),
+    ]:
+        connection.reset_mock()
+        response.read.return_value = body
+        with pytest.raises(RuntimeError, match="HTTP 500.*" + message):
+            api.execute_query([{"AddEntity": {"class": "Example"}}])
+        connection.send.assert_called_once()
+        connection.close.assert_called_once()
 
 
 def test_literals_are_native_and_do_not_treat_data_as_expressions():
@@ -99,7 +127,7 @@ def test_descriptor_tables_exclude_disabled_engines(fdw, monkeypatch):
                {"class": "Faces", "kind": "hnsw", "disabled": False,
                 "params": {"dimensions": 2, "metric": ["CS"]}, "metadata": {"model": "active"}}]
     monkeypatch.setattr(descriptor, "execute_query", lambda query: (
-        0, [{"GetIndexes": {"indexes": indexes}}], []))
+        [{"GetIndexes": {"status": 0, "indexes": indexes}}], []))
     definitions = descriptor.get_descriptor_sets()
     assert set(definitions) == {"Faces"}
     assert definitions["Faces"]["model"] == "active"
@@ -207,43 +235,44 @@ def test_real_fdw_import_query_paging_vector_metadata_and_typed_endpoint_filters
     db = Connector(host="127.0.0.1", port=int(
         os.environ["WORKFLOWS_TEST_PORT"]), user="admin", password="admin", use_ssl=False)
 
-    def query(commands, blobs=None): return execute_query(db, commands, blobs or [])
+    def query(commands, blobs=None):
+        _, response, output = execute_query(db, commands, blobs, raise_on_error=True)
+        return response, output
+
     monkeypatch.setattr(api, "execute_query", query)
     monkeypatch.setattr(package, "execute_query", query)
+    descriptor = importlib.import_module(package.__name__ + ".descriptor")
+    monkeypatch.setattr(descriptor, "execute_query", query)
     try:
         assert Utils(db).create_vector_index(vectors, 2, metric="L2", engines={
             "flat": {}}, metadata={"fingerprint": "preserved"})
         assert Utils(db).create_vector_index(vectors, 2, metric="CS", engines={"hnsw": {}})
         payload = struct.pack("2f", 1., 0.)
-        status, response, _ = query([
+        query([
             {"AddEntity": {"class": people, "_ref": 1, "properties": {"name": "$literal"}}},
             {"AddDescriptor": {"class": vectors, "connect": {"ref": 1, "class": prefix + "HasVector", "direction": "in"}, "properties": {"name": "near"}}}], [payload])
-        assert status == 0, response
-        api._SCHEMA = query([{"GetSchema": {}}])[1][0]["GetSchema"]
-        api._INDEXES = query([{"GetIndexes": {}}])[1][0]["GetIndexes"]["indexes"]
+        api._SCHEMA = query([{"GetSchema": {}}])[0][0]["GetSchema"]
+        api._INDEXES = query([{"GetIndexes": {}}])[0][0]["GetIndexes"]["indexes"]
         table = next(table for table in package.FDW.import_schema(
             "entity", {}, {}, None, []) if table.table_name == people)
         wrapper = make_wrapper(package, table)
         assert list(wrapper.execute([multicorn.Qual("name", "=", "$literal")], {"name"})) == [
             {"name": "$literal"}]
-        status, response, _ = query(
+        query(
             [{"AddEntity": {"class": people, "properties": {"name": f"row{i}"}}} for i in range(102)])
-        assert status == 0, response
         rows = list(wrapper.execute([], {"name"}))
         assert len(rows) == 103 and len({row["name"] for row in rows}) == 103
         from io import BytesIO
         from PIL import Image
         buffer = BytesIO()
         Image.new("RGB", (2, 2), "blue").save(buffer, format="PNG")
-        status, response, _ = query(
+        query(
             [{"AddImage": {"class": people, "properties": {"name": "image"}}}], [buffer.getvalue()])
-        assert status == 0, response
-        api._SCHEMA = query([{"GetSchema": {}}])[1][0]["GetSchema"]
+        api._SCHEMA = query([{"GetSchema": {}}])[0][0]["GetSchema"]
         media = next(table for table in package.FDW.import_schema(
             "system", {}, {}, None, []) if table.table_name == "image:" + people)
         assert list(make_wrapper(package, media).execute([], {"name"})) == [{"name": "image"}]
 
-        descriptor = importlib.import_module(package.__name__ + ".descriptor")
         assert descriptor.get_descriptor_sets()[vectors]["fingerprint"] == "preserved"
         table = next(table for table in package.FDW.import_schema(
             "descriptor", {}, {}, None, []) if table.table_name == vectors)
@@ -255,7 +284,7 @@ def test_real_fdw_import_query_paging_vector_metadata_and_typed_endpoint_filters
         table = next(table for table in package.FDW.import_schema(
             "connection", {}, {}, None, []) if table.table_name == prefix + "HasVector")
         wrapper = make_wrapper(package, table)
-        owner_id = db.query([{"FindEntity": {"with_class": people, "uniqueids": True, "constraints": [
+        owner_id = query([{"FindEntity": {"with_class": people, "uniqueids": True, "constraints": [
                             "$name", "==", "$$literal"]}}])[0][0]["FindEntity"]["entities"][0]["_uniqueid"]
         rows = list(wrapper.execute([multicorn.Qual("_src", "=", owner_id)], {"_src", "_dst"}))
         assert len(rows) == 1 and rows[0]["_src"] == owner_id

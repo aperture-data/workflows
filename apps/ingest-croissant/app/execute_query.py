@@ -9,6 +9,5 @@ with open("delete_dataset_by_url.json") as in_file:
     query = json.load(in_file)
     query[0]['FindEntity']['constraints'] = predicate('url', '==', URL)
     client = create_connector()
-    result, response, _ = execute_query(client, query)
+    _, response, _ = execute_query(client, query, raise_on_error=True)
     print("Result:", json.dumps(response, indent=2))
-    sys.exit(result)

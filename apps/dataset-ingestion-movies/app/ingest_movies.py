@@ -35,12 +35,11 @@ def deserialize_record(record):
 
 def cleanup_movies(db):
     """Delete this dataset's graph objects while preserving shared vector definitions."""
-    status, response, _ = execute_query(db, [
+    execute_query(db, [
         {"DeleteDescriptor": {"constraints": predicate("dataset_name", "==", DATASET_NAME)}},
         {"DeleteEntity": {"constraints": predicate("dataset_name", "==", DATASET_NAME)}},
-        {"DeleteImage": {"constraints": predicate("dataset_name", "==", DATASET_NAME)}}])
-    if status != 0:
-        raise RuntimeError(f"Movie cleanup failed: {response}")
+        {"DeleteImage": {"constraints": predicate("dataset_name", "==", DATASET_NAME)}}],
+        raise_on_error=True)
 
 
 @app.command()

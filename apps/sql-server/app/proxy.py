@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 import json
 import base64
+from aperturedb.QueryError import QueryError
 from aperturedb_workflows.connection_pool import ConnectionPool
 from typing import List, Optional
 from aperturedb_workflows.embeddings import Embedder
@@ -105,35 +106,20 @@ async def query_multipart(
 ):
     try:
         in_json = json.loads(query)
-    except Exception as e:
-        error_msg = f"Error parsing JSON query: {str(e)}\nQuery: {query[:500]}...\nTraceback:\n{traceback.format_exc()}"
-        logger.error(error_msg)
-        raise HTTPException(status_code=400, detail=error_msg)
-    
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON query") from exc
+
+    in_blobs = [await blob.read() for blob in (blobs or [])]
     try:
-        in_blobs = [await b.read() for b in (blobs or [])]
-    except Exception as e:
-        error_msg = f"Error reading blob data: {str(e)}\nTraceback:\n{traceback.format_exc()}"
-        logger.error(error_msg)
-        raise HTTPException(status_code=400, detail=error_msg)
-    
-    try:
-        status, out_json, out_blobs = pool.execute_query(in_json, in_blobs)
-    except Exception as e:
-        error_msg = f"Error executing query: {str(e)}\nQuery: {json.dumps(in_json, indent=2)[:500]}...\nTraceback:\n{traceback.format_exc()}"
-        logger.error(error_msg)
-        raise HTTPException(status_code=500, detail=error_msg)
-    
-    try:
-        return JSONResponse({
-            "status": status,
-            "json": out_json,
-            "blobs": [base64.b64encode(b).decode("ascii") for b in (out_blobs or [])]
-        })
-    except Exception as e:
-        error_msg = f"Error building response: {str(e)}\nTraceback:\n{traceback.format_exc()}"
-        logger.error(error_msg)
-        raise HTTPException(status_code=500, detail=error_msg)
+        _, results, outputs = pool.execute_query(in_json, in_blobs, raise_on_error=True)
+    except QueryError as exc:
+        status = exc.query_status if exc.query_status and exc.query_status >= 400 else 502
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+
+    return JSONResponse({
+        "json": results,
+        "blobs": [base64.b64encode(blob).decode("ascii") for blob in outputs],
+    })
 
 
 # Proxy for embedding requests

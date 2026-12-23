@@ -1,6 +1,6 @@
 # check_data.py
 from argparse import ArgumentParser
-from aperturedb.CommonLibrary import create_connector
+from aperturedb.CommonLibrary import create_connector, execute_query
 
 def get_args():
     parser = ArgumentParser()
@@ -25,9 +25,7 @@ def check_count_in_db(client, images:int, videos:int, pdfs:int ):
                 }
             }
             }]
-        res,_ = client.query(query)
-        if not isinstance(res,list):
-            raise Exception(f"Query for {cmd} failed: {res}")
+        _, res, _ = execute_query(client, query, raise_on_error=True)
         cnt = res[0][f"Find{cmd}"]["count"]
         if cnt != cmds[cmd]:
             raise Exception(f"Expected {cmds[cmd]} in db, got {cnt} for {cmd}")

@@ -78,9 +78,7 @@ class FindPDFOCRQueryGenerator(QueryGenerator.QueryGenerator):
                         'list': ['_uniqueid']},
                     'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"Selection query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindBlob"]
@@ -172,15 +170,18 @@ class FindPDFOCRQueryGenerator(QueryGenerator.QueryGenerator):
         vectors = self.embedder.embed_texts(texts)
         return [v.tobytes() for v in vectors]
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             uniqueids = [e["_uniqueid"]
                          for e in response[0]["FindBlob"]["entities"]]
             urls = [e.get("url")
                     for e in response[0]["FindBlob"]["entities"]]
-        except BaseException:
-            logger.exception(f"error: {response}")
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid media response for input {input_index}") from exc
+        if len(uniqueids) != len(r_blobs):
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
+        if not uniqueids:
             return 0
 
         total_segments = 0
@@ -235,8 +236,7 @@ class FindPDFOCRQueryGenerator(QueryGenerator.QueryGenerator):
                 text_blocks.append(block)
                 block_ids.append(block_id)
 
-            status, r, _ = self.pool.execute_query(block_query)
-            assert status == 0, f"Query failed: {r}"
+            self.pool.execute_query(block_query, raise_on_error=True)
 
             if self.generate_embeddings:
                 for text_block, block_id in zip(text_blocks, block_ids):
@@ -291,9 +291,7 @@ class FindPDFOCRQueryGenerator(QueryGenerator.QueryGenerator):
                             })
                             desc_blobs.append(embedding)
 
-                        status, r, _ = self.pool.execute_query(
-                            desc_query, desc_blobs)
-                        assert status == 0, f"Query failed: {r}"
+                        self.pool.execute_query(desc_query, desc_blobs, raise_on_error=True)
                         logger.debug(f"Added {len(segment_batch)} segments")
                 logger.debug(
                     f"Processed {blob_segments} segments for uniqueid {uniqueid}.")
@@ -312,7 +310,6 @@ class FindPDFOCRQueryGenerator(QueryGenerator.QueryGenerator):
             }
         })
 
-        status, r, _ = self.pool.execute_query(done_query)
-        assert status == 0, f"Query failed: {r}"
+        self.pool.execute_query(done_query, raise_on_error=True)
 
         logger.info(f"Total segments processed: {total_segments}")

@@ -11,7 +11,7 @@ services:
     pull_policy: never
     depends_on:
       - aperturedb
-      - lenz
+      - http-proxy
     volumes:
       - ../..:/apps:ro
     command: ['python', '/apps/crawl-to-rag/checks/test_constraints.py']

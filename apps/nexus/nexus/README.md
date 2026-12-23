@@ -164,8 +164,8 @@ results = memory.search(query="missing orders last week")
 
 ---
 
-Requires ApertureDB server 1.0 and the Python SDK 1.0.2 or later. Existing
-pre-1.0 databases must be migrated before this version is used. Stored media
+Use matching ApertureDB server and Python SDK builds with structured query
+errors. Migrate pre-1.0 databases before using this version. Stored media
 uses the NexusBlob, NexusImage and NexusVideo classes; vectors use a named
 descriptor class and vector index per modality/model.
 
@@ -179,10 +179,9 @@ cd aperture-nexus
 python -m pip install .
 ```
 
-Requires Python 3.10+, ApertureDB server 1.0+, and `aperturedb` Python SDK
-1.0.2+. pip installs the SDK from PyPI with the other dependencies. See
-[Version compatibility](docs/getting-started.md#version-compatibility) for the
-tested matrix.
+Requires Python 3.10+ and an `aperturedb` SDK providing `QueryError` and
+`execute_query(..., raise_on_error=True)`. See
+[Version compatibility](docs/getting-started.md#version-compatibility).
 
 Optional features:
 

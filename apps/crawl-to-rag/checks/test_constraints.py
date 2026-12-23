@@ -36,7 +36,7 @@ class BindValue(ast.NodeTransformer):
 for attempt in range(60):
     try:
         secure = os.getenv('USE_SSL', 'true').lower() == 'true'
-        db = Connector(host=os.getenv('DB_HOST', 'lenz'), port=int(os.getenv('DB_PORT', '55551')),
+        db = Connector(host=os.getenv('DB_HOST', 'http-proxy'), port=int(os.getenv('DB_PORT', '55555')),
                        user='admin', password='admin', use_ssl=secure,
                        ca_cert=os.getenv('CA_CERT', '/ca.crt') if secure else None,
                        verify_hostname=secure, retry_max_attempts=1)

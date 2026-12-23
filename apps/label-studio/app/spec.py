@@ -3,7 +3,6 @@ from aperturedb.Constraints import predicate
 # spec.py
 import datetime as dt
 from aperturedb.Query import ObjectType
-from typing import Iterator, Optional, Tuple
 from aperturedb.Utils import Utils
 from aperturedb.CommonLibrary import execute_query
 from aperturedb.Connector import Connector
@@ -55,7 +54,7 @@ class WorkflowSpec:
                     f"{ent['workflow_create_date']})")
             else:
                 self.clean()
-        response, _ = self.execute_query([
+        self.execute_query([
             {
                 "AddEntity": {
                     "class": "WorkflowSpec",
@@ -67,37 +66,14 @@ class WorkflowSpec:
                 }
             }]
         )
-        add_res = response[0]["AddEntity"]
-        if "status" not in add_res:
-            raise Exception("Error Initializing WorkflowSpec, failed to add spec")
-        if add_res["status"] != 0:
-            raise Exception("Error Initializing WorkflowSpec, adding spec did not return ok")
         logger.info(f"Create Workflow Spec {self.spec_id}")
 
-    def execute_query(self,
-                      query: Iterator[dict],
-                      blobs: Optional[Iterator[bytes]] = [],
-                      success_statuses=[0],
-                      strict_response_validation=True,
-                      ) -> Tuple[list[dict], list[bytes]]:
-        return  self.execute_query_with_db(
-            client=self.db,
-            query=query,
-            blobs=blobs, strict_response_validation=strict_response_validation, success_statuses=success_statuses
-        )
+    def execute_query(self, query, blobs=None):
+        return self.execute_query_with_db(self.db, query, blobs)
 
     @staticmethod
-    def execute_query_with_db(client,
-                      query: Iterator[dict],
-                      blobs: Optional[Iterator[bytes]] = [],
-                      success_statuses=[0],
-                      strict_response_validation=True,
-                      ) -> Tuple[list[dict], list[bytes]]:
-        status, results, result_blobs = execute_query(
-            client=client,
-            query=query,
-            blobs=blobs, strict_response_validation=strict_response_validation, success_statuses=success_statuses
-        )
+    def execute_query_with_db(client, query, blobs=None):
+        _, results, result_blobs = execute_query(client, query, blobs, raise_on_error=True)
         return results, result_blobs
 
     def clean(self):

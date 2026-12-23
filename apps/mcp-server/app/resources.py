@@ -41,13 +41,8 @@ def image(
         }
     ]
 
-    try:
-        response, blobs = connection_pool.query(query)
-        if not response or not blobs:
-            logger.error(f"Image with ID {image_id} not found.")
-            raise ValueError(f"Image with ID {image_id} not found.")
-    except Exception as e:
-        logger.exception(f"Failed to fetch image with ID {image_id}: {e}")
-        raise ValueError(f"Failed to fetch image with ID {image_id}: {str(e)}")
+    _, _, blobs = connection_pool.execute_query(query, raise_on_error=True)
+    if not blobs:
+        raise ValueError(f"Image with ID {image_id} not found.")
 
     return blobs[0]

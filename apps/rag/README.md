@@ -80,15 +80,15 @@ The db was prepared with the following docker invocations:
 
 ### crawl-website
 ```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55551 -e DB_HOST=lenz  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing  -e WF_LOG_LEVEL=INFO  -v ./input:/app/input aperturedata/workflows-crawl-website:latest
+bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing  -e WF_LOG_LEVEL=INFO  -v ./input:/app/input aperturedata/workflows-crawl-website:latest
 ```
 
 ### text-extraction
 ```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55551 -e DB_HOST=lenz  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-extraction:latest
+bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-extraction:latest
 ```
 
 ### text-embeddings
 ```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55551 -e DB_HOST=lenz  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-embeddings:latest
+bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-embeddings:latest
 ```

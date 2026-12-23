@@ -39,6 +39,7 @@ class FindPDFQueryGenerator(QueryGenerator.QueryGenerator):
 
     def __init__(self, pool, embedder, done_property: str):
 
+        self.strict_response_validation = True
         self.pool = pool
         self.embedder = embedder
         self.done_property = done_property
@@ -53,9 +54,7 @@ class FindPDFQueryGenerator(QueryGenerator.QueryGenerator):
                                'results': {'list': ['_uniqueid']},
                                'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"FindBlob count query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindBlob"]
@@ -143,16 +142,17 @@ class FindPDFQueryGenerator(QueryGenerator.QueryGenerator):
             yield from zip(segment_batch, embeddings, numbers)
             segment_number += len(segment_batch)
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             uniqueids = [i["_uniqueid"]
                          for i in response[0]["FindBlob"]["entities"]]
             urls = [i["url"] if "url" in i else None
                     for i in response[0]["FindBlob"]["entities"]]
-        except BaseException:
-            logger.exception(f"error: {response}")
-            return 0
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid media response for input {input_index}") from exc
+        if len(uniqueids) != len(r_blobs):
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
 
         total_segments = 0
         for uniqueid, url, b in zip(uniqueids, urls, r_blobs):
@@ -189,7 +189,7 @@ class FindPDFQueryGenerator(QueryGenerator.QueryGenerator):
                                  'ref': 1, 'class': 'HasDescriptor'}, 'properties': properties}})
                     vectors.append(embedding)
 
-                _, r, _ = self.pool.execute_query(query, vectors)
+                self.pool.execute_query(query, vectors, raise_on_error=True)
 
             # Finally mark the blob as processed
             query = []
@@ -205,7 +205,7 @@ class FindPDFQueryGenerator(QueryGenerator.QueryGenerator):
                 }
             })
             total_segments += blob_segments
-            _, r, _ = self.pool.execute_query(query)
+            self.pool.execute_query(query, raise_on_error=True)
 
             logger.debug(
                 f"Processed {blob_segments} segments for uniqueid {uniqueid}.")

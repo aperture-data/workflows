@@ -11,7 +11,10 @@ from unittest.mock import Mock, patch
 import unittest
 from uuid import uuid4
 
+from aperturedb.CommonLibrary import QueryBatch, execute_query
 from aperturedb.Constraints import predicate
+from aperturedb.QueryError import QueryError, QueryInput
+from aperturedb.types import QueryResults
 
 ROOT = Path(os.getenv("WORKFLOWS_SOURCE", "/workflows"))
 # The installed aperturedb-workflows package; load its files directly so the
@@ -89,7 +92,9 @@ class NativeQueryTests(unittest.TestCase):
         source = ROOT / "apps/crawl-website/app/crawl_website.py"
         function = next(n for n in ast.parse(source.read_text()).body
                         if isinstance(n, ast.FunctionDef) and n.name == "create_run")
-        execute_query = Mock(return_value=(0, [], []))
+        db = Mock()
+        db.query.return_value = ([{cmd: {"status": 0}} for cmd in
+                                  ("FindEntity", "AddEntity", "FindEntity", "AddConnection")], [])
         namespace = dict(datetime=datetime, logging=logging, re=re, json=json,
                          execute_query=execute_query, error_urls=None)
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), namespace)
@@ -97,17 +102,114 @@ class NativeQueryTests(unittest.TestCase):
         dynamic_stats = {"spider/domain/docs.aperturedata.dev": 2,
                          "spider/domain/" + "a" * 64: 1, "extra_stats": 7}
         stats = {"itempipeline/item_count": 3, "finish_time": finished, **dynamic_stats}
-        namespace["create_run"](None, "spec", "run", stats)
-        properties = execute_query.call_args.args[1][1]["AddEntity"]["properties"]
+        namespace["create_run"](db, "spec", "run", stats)
+        properties = db.query.call_args.args[0][1]["AddEntity"]["properties"]
         self.assertEqual(properties["itempipeline/item_count"], 3)
         self.assertEqual(properties["finish_time"], {"_date": finished.isoformat()})
         self.assertEqual(json.loads(properties["extra_stats"]), dynamic_stats)
         self.assertEqual(properties["id"], "run")
         self.assertEqual(properties["spec_id"], "spec")
 
-        execute_query.return_value = (1, {}, [])
-        with self.assertRaisesRegex(RuntimeError, "Could not record CrawlRun"):
-            namespace["create_run"](None, "spec", "run", {})
+        db.query.return_value = QueryResults([
+            {"FindEntity": {"status": 3, "info": "Expected 1 match but found 0."}},
+            {"AddEntity": None}, {"FindEntity": None}, {"AddConnection": None},
+        ], {"version": 3, "status": 409, "outcome": "rolled_back", "code": "unexpected_count"}), []
+        with self.assertRaises(QueryError) as failure:
+            namespace["create_run"](db, "spec", "run", {})
+        self.assertEqual(failure.exception.command_index, 0)
+        self.assertEqual(failure.exception.command, "FindEntity")
+        self.assertEqual(failure.exception.status, 3)
+        self.assertEqual(failure.exception.outcome, "rolled_back")
+
+    def test_text_jobs_propagate_failures_without_flushing_or_recording_a_run(self):
+        for app in ("text-embeddings", "text-extraction"):
+            path = ROOT / "apps" / app / "app/aperturedb_io.py"
+            cls = next(n for n in ast.parse(path.read_text()).body
+                       if isinstance(n, ast.ClassDef) and n.name == "AperturedbIO")
+            cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef)
+                        and n.name in ("__enter__", "__exit__", "execute_query")]
+            namespace = {"execute_query": execute_query}
+            exec(compile(ast.Module(body=[cls], type_ignores=[]), str(path), "exec"), namespace)
+            commands = [{"FindEntity": {}}, {"AddEntity": {}}]
+            failures = [
+                (QueryResults([], {"version": 3, "status": 500, "outcome": "unknown",
+                                   "code": "write_unconfirmed"}), None, "write_unconfirmed"),
+                (QueryResults([], {"version": 3, "status": 500, "outcome": "applied",
+                                   "code": "result_unavailable"}), None, "result_unavailable"),
+                (QueryResults([{"FindEntity": {"status": 0}},
+                               {"AddEntity": {"status": 4, "info": "Result too large"}}],
+                              {"version": 3, "status": 200, "outcome": "applied"}), 1, None),
+                (QueryResults([{"FindEntity": {"status": 0}},
+                               {"AddEntity": {"status": 5, "info": "Invalid data"}}],
+                              {"version": 3, "status": 422, "outcome": "rolled_back",
+                               "code": "schema_error"}), 1, "schema_error"),
+            ]
+            for response, index, code in failures:
+                with self.subTest(app=app, response=response):
+                    io = namespace["AperturedbIO"]()
+                    io.db, io.batcher, io.create_run = Mock(), Mock(), Mock()
+                    io._record_run = True
+                    io.db.query.return_value = response, []
+                    with self.assertRaises(QueryError) as failure:
+                        with io:
+                            io.execute_query(commands)
+                    self.assertEqual(failure.exception.command_index, index)
+                    self.assertEqual(failure.exception.command, "AddEntity" if index is not None else None)
+                    self.assertEqual(failure.exception.code, code)
+                    self.assertEqual(failure.exception.query_status, response.header["status"])
+                    self.assertEqual(failure.exception.outcome, response.header["outcome"])
+                    io.db.query.assert_called_once()
+                    io.batcher.flush.assert_not_called()
+                    io.create_run.assert_not_called()
+
+    def test_label_studio_image_lookup_distinguishes_absence_from_request_errors(self):
+        from contextlib import nullcontext
+        import time
+        path = ROOT / "apps/label-studio/adb_label_studio/models.py"
+        method = next(n for n in ast.walk(ast.parse(path.read_text()))
+                      if isinstance(n, ast.FunctionDef) and n.name == "get_blob")
+        namespace = dict(execute_query=execute_query, predicate=predicate,
+                         time=time, logger=logging.getLogger("label-studio"))
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(path), "exec"), namespace)
+        db = Mock()
+        pool = SimpleNamespace(get_connection=lambda: nullcontext(db))
+        storage = SimpleNamespace(pool=lambda: pool, as_format_jpg=False)
+        db.query.return_value = [{"FindImage": {"status": 1}}], []
+        self.assertIsNone(namespace["get_blob"](storage, "missing"))
+        db.query.return_value = QueryResults([], {
+            "version": 3, "status": 503, "code": "unavailable", "outcome": "rejected",
+        }), []
+        with self.assertRaises(QueryError) as failure:
+            namespace["get_blob"](storage, "timed-out")
+        self.assertIsNone(failure.exception.command_index)
+        self.assertEqual(failure.exception.code, "unavailable")
+
+    def test_media_callbacks_report_the_original_input_when_metadata_is_missing(self):
+        for app, module, name, command in GENERATORS:
+            with self.subTest(app=app, module=module):
+                generator = load_generator(app, module, name, Mock())
+                instance = generator.__new__(generator)
+                commands = [{command: {}}]
+                client = Mock()
+                client.query.return_value = ([{command: {"status": 0, "returned": 1}}], [])
+                with self.assertRaisesRegex(RuntimeError, "input 7"):
+                    execute_query(client, commands, [], response_handler=instance.response_handler,
+                                  strict_response_validation=True,
+                                  batch=QueryBatch([QueryInput(7, commands, [])]))
+
+    def test_missing_files_do_not_mark_records_as_processed(self):
+        for app, module, name, command in GENERATORS:
+            if command == "FindVideo":
+                continue  # Frame extraction is a separate request.
+            with self.subTest(app=app, module=module):
+                pool = Mock()
+                generator = load_generator(app, module, name, pool)
+                instance = generator.__new__(generator)
+                instance.pool = pool
+                records = [{command: {"status": 0, "entities": [{"_uniqueid": "1.0.1"}]}}]
+                with self.assertRaisesRegex(RuntimeError, "input 0"):
+                    instance.response_handler([{command: {}}], [], records, [], 0)
+                pool.execute_query.assert_not_called()
 
     def test_mutating_generators_keep_disjoint_id_batches_after_completion_changes(self):
         import inspect
@@ -116,7 +218,7 @@ class NativeQueryTests(unittest.TestCase):
                 selected = [f"id{i}" for i in range(65)]
 
                 class Pool:
-                    def execute_query(self, query, *args):
+                    def execute_query(self, query, *, raise_on_error):
                         self.query = query
                         return 0, [{command: {"status": 0, "returned": len(selected),
                                               "entities": [{"_uniqueid": value} for value in selected]}}], []
@@ -201,7 +303,6 @@ class NativeQueryTests(unittest.TestCase):
     @unittest.skipUnless(os.getenv("WORKFLOWS_TEST_PORT"), "Set WORKFLOWS_TEST_PORT for a private 1.0 DB")
     def test_movie_cleanup_preserves_other_datasets_in_the_shared_vector_class(self):
         import struct
-        from aperturedb.CommonLibrary import execute_query
         from aperturedb.Connector import Connector
         from aperturedb.Utils import Utils
         source = ROOT / "apps/dataset-ingestion-movies/app/ingest_movies.py"
@@ -237,7 +338,6 @@ class NativeQueryTests(unittest.TestCase):
         import json
         from datetime import datetime, timezone
         import numpy as np
-        from aperturedb.CommonLibrary import execute_query
         from aperturedb.Connector import Connector
         from aperturedb.Utils import Utils
         source = ROOT / "apps/text-embeddings/app/aperturedb_io.py"
@@ -311,7 +411,6 @@ class NativeQueryTests(unittest.TestCase):
     def test_real_completion_updates_do_not_skip_later_image_pages(self):
         from io import BytesIO
         from PIL import Image
-        from aperturedb.CommonLibrary import execute_query
         from aperturedb.Connector import Connector
         prefix = "WorkflowPages" + uuid4().hex
         done = "done_" + uuid4().hex
@@ -322,8 +421,8 @@ class NativeQueryTests(unittest.TestCase):
         payload = buffer.getvalue()
 
         class Pool:
-            def execute_query(self, query, blobs=None):
-                return execute_query(db, query, blobs or [])
+            def execute_query(self, query, blobs=None, **kwargs):
+                return execute_query(db, query, blobs, **kwargs)
         pool = Pool()
         try:
             commands = [{"AddImage": {"class": prefix, "properties": {"sequence": i}}}
@@ -361,7 +460,6 @@ class NativeQueryTests(unittest.TestCase):
                          "Set WORKFLOWS_TEST_PORT for a private 1.0 DB")
     def test_vector_metadata_update_search_and_dependent_class_cleanup(self):
         import numpy as np
-        from aperturedb.CommonLibrary import execute_query
         from aperturedb.Connector import Connector
         from aperturedb.Utils import Utils
         prefix = "WorkflowNative" + uuid4().hex
@@ -373,7 +471,9 @@ class NativeQueryTests(unittest.TestCase):
                        user="admin", password="admin", use_ssl=False)
         owner, vectors = prefix + "Owner", prefix + "Vectors"
         try:
-            self.assertEqual(db.hello_version, 2)
+            response, _ = db.query([{"GetStatus": {}}])
+            self.assertTrue(db.last_query_ok(), response.header)
+            self.assertEqual(response.header["version"], 3)
             module.add_descriptor_set(db,
                                       vectors,
                                       "L2",

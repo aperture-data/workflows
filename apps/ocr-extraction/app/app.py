@@ -30,7 +30,7 @@ def clean_embeddings(db):
     if not utils.remove_descriptorset(PDF_EXTRACTION_DESCRIPTOR_SET):
         raise RuntimeError("Could not remove descriptor class")
     print('Cleaning Embeddings...')
-    db.query([{'UpdateImage': {'constraints': predicate(IMAGE_EXTRACTION_DONE_PROPERTY,
+    query = [{'UpdateImage': {'constraints': predicate(IMAGE_EXTRACTION_DONE_PROPERTY,
                                                         '!=',
                                                         None),
                                'remove_props': [IMAGE_EXTRACTION_DONE_PROPERTY]}},
@@ -38,8 +38,8 @@ def clean_embeddings(db):
                                                        '!=',
                                                        None),
                               'remove_props': [PDF_EXTRACTION_DONE_PROPERTY]}},
-              {'DeleteEntity': {'with_class': 'ExtractedText'}}])
-    db.print_last_response()
+              {'DeleteEntity': {'with_class': 'ExtractedText'}}]
+    CommonLibrary.execute_query(db, query, raise_on_error=True)
 
 
 def main(params):

@@ -8,7 +8,6 @@ import mimetypes
 import os
 import sys
 import logging
-from typing import Iterator, Optional, Tuple
 
 import utils
 from provider import Provider, CustomSources
@@ -78,23 +77,6 @@ class Ingester:
     def load(self):
         raise NotImplementedError("Base Class")
 
-    def execute_query(self,db,
-                      query: Iterator[dict],
-                      blobs: Optional[Iterator[bytes]] = [],
-                      success_statuses=[0],
-                      strict_response_validation=True,
-                      ) -> Tuple[list[dict], list[bytes]]:
-        """Execute a query on ApertureDB and return the results
-
-        TODO: Support mock
-        """
-        status, results, result_blobs = execute_query(
-            client=db,
-            query=query,
-            blobs=blobs, strict_response_validation=strict_response_validation, success_statuses=success_statuses
-        )
-        return results, result_blobs
-
     def find_existing(self, db, hashes):
 
         cnt = len(hashes)
@@ -109,7 +91,7 @@ class Ingester:
                 q = [{f'Find{real_type}': {'constraints': predicate(
                     'wf_sha1_hash', 'in', hashes[i:end]), 'results': {'list': ['wf_sha1_hash']}}}]
                 # print(q)
-                r, _ = self.execute_query(db, q)
+                _, r, _ = execute_query(db, q, raise_on_error=True)
                 if isinstance(r, list):
                     find = r[0][f"Find{real_type}"]
                     if find['returned'] == 0:

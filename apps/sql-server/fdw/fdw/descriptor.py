@@ -131,10 +131,8 @@ def descriptor_schema() -> List[TableDefinition]:
 
 def get_descriptor_sets():
     """Read active vector definitions and retain model/fingerprint customer metadata."""
-    status, response, _ = execute_query(
+    response, _ = execute_query(
         [{"GetIndexes": {"target": "descriptor", "property": "_blob"}}])
-    if status != 0:
-        raise RuntimeError(f"Cannot read descriptor vector definitions: {response}")
     classes = get_classes("entities")
     by_class = {}
     for index in response[0]["GetIndexes"].get("indexes", []):

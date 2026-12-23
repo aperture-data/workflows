@@ -1,6 +1,5 @@
 from aperturedb.Constraints import predicate
-from aperturedb.CommonLibrary import create_connector
-from aperturedb.ParallelQuery import execute_batch
+from aperturedb.CommonLibrary import create_connector, execute_query
 import pandas as pd
 import os
 import sys
@@ -67,7 +66,7 @@ for in_csv, cquery in zip(in_csvs, count_queries):
     else:
         df = pd.concat([pd.read_csv(os.path.join(INPUT_DIR, csv)) for csv in in_csv])
 
-    r, resp, b = execute_batch(q=cquery, blobs=[], db=db)
+    _, resp, _ = execute_query(db, cquery, raise_on_error=True)
     print(f"Executing query {cquery} for {in_csv}")
     exp_num = len(df)
     actual_num = resp[-1][list(resp[-1].keys())[0]]['count']

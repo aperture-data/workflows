@@ -22,11 +22,10 @@ from aperturedb.CommonLibrary import create_connector
 
 from aperture_nexus import Context, Information, Memory, NexusAdmin
 from aperture_nexus._embeddings import get_text_embedder
-from aperture_nexus._query import literal
+from aperture_nexus._query import literal, run_query
 from aperture_nexus.auth import Principal
 from aperture_nexus.config import load_config
 from aperture_nexus.exceptions import (
-    NexusError,
     NexusPermissionError,
     NexusValidationError,
 )
@@ -146,14 +145,8 @@ class NexusService:
 
     def _query(self, commands: list[dict]) -> list[dict]:
         """Run commands in one transaction and return each command's response body."""
-        response, _ = self._db.query(commands, [])
-        if not isinstance(response, list) or len(response) != len(commands):
-            raise NexusError(f"Unexpected ApertureDB response: {response}")
-        bodies = [next(iter(item.values())) for item in response]
-        for body in bodies:
-            if body.get("status", 0) != 0:
-                raise NexusError(f"ApertureDB query failed: {body.get('info', body)}")
-        return bodies
+        response, _ = run_query(self._db, commands)
+        return [next(iter(command.values())) for command in response]
 
     @staticmethod
     def _find_command(object_class: str, constraints: Optional[list] = None, *,

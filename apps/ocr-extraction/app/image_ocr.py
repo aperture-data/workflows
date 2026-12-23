@@ -46,9 +46,7 @@ class FindImageOCRQueryGenerator(QueryGenerator.QueryGenerator):
         query = [{'FindImage': {'constraints': predicate(self.done_property, '!=', True), 'results': {
             'list': ['_uniqueid']}, 'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"Selection query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindImage"]
@@ -89,20 +87,17 @@ class FindImageOCRQueryGenerator(QueryGenerator.QueryGenerator):
 
         return query, []
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             uniqueids = [i["_uniqueid"]
                          for i in response[0]["FindImage"]["entities"]]
-        except BaseException:
-            print(f"error: {response}")
-            return 0
-
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid media response for input {input_index}") from exc
+        if len(uniqueids) != len(r_blobs):
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
         if not uniqueids:
             return 0
-
-        assert len(uniqueids) == len(r_blobs), (
-            f"Mismatch: {len(uniqueids)} images vs {len(r_blobs)} blobs.")
 
         desc_blobs = []
         desc_query = []
@@ -182,8 +177,7 @@ class FindImageOCRQueryGenerator(QueryGenerator.QueryGenerator):
             }
         ])
 
-        status, r, _ = self.pool.execute_query(desc_query, desc_blobs)
-        assert status == 0, f"Query failed: {r}"
+        self.pool.execute_query(desc_query, desc_blobs, raise_on_error=True)
 
     def segments_to_embeddings(self, segments: Iterable[Segment]) -> List[bytes]:
         texts = [segment.text for segment in segments]

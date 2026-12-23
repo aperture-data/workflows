@@ -9,8 +9,8 @@ from aperturedb.Connector import Connector
 def db_connection():
     """Create a database connection."""
     return Connector(
-        host="lenz",
-        port=55551,
+        host="http-proxy",
+        port=55555,
         user="admin",
         password="admin",
         ca_cert="/ca/ca.crt")

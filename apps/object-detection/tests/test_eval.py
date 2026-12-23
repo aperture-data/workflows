@@ -9,6 +9,9 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
+from aperturedb.CommonLibrary import execute_query
+from aperturedb.QueryError import QueryError
+from aperturedb.types import QueryResults
 
 sys.path.insert(0, '/app')
 import eval as app
@@ -31,21 +34,28 @@ class Pool:
     def get_connection(self):
         yield self
 
-    def query(self, query):
+    def execute_query(self, query, **kwargs):
+        return execute_query(self, query, **kwargs)
+
+    def query(self, query, blobs):
+        if len(query) > 1:
+            if self.fail_write:
+                results = [{next(iter(command)): None} for command in query]
+                results[0]["FindImage"] = {"status": 0}
+                results[1]["UpdateImage"] = {"status": 5, "info": "Unable to update image"}
+                return QueryResults(results, {"version": 3, "status": 422,
+                                              "outcome": "rolled_back", "code": "schema_error"}), []
+            value = query[0]['FindImage']['constraints'][2]
+            self.processed.add(value)
+            self.written.append(value)
+            return [{next(iter(command)): {"status": 0}} for command in query], []
+
         params = query[0]['FindImage']
         self.selected = [value for value in self.ids if value not in self.processed]
         if 'limit' in params:
             self.selected = self.selected[:params['limit']]
         return [{'FindImage': {'status': 0, 'entities': [
             {'_uniqueid': value} for value in self.selected]}}], []
-
-    def execute_query(self, query):
-        if self.fail_write:
-            return 1, [], []
-        value = query[0]['FindImage']['constraints'][2]
-        self.processed.add(value)
-        self.written.append(value)
-        return 0, [], []
 
 
 class Dataset:
@@ -122,7 +132,10 @@ class DetectionLifecycleTests(unittest.TestCase):
     def test_write_error_reaches_caller_after_workers_are_joined(self):
         with self.assertRaisesRegex(RuntimeError, 'Failed to push object detections') as caught:
             self.run_app(Pool(['one', 'two'], fail_write=True))
-        self.assertIsInstance(caught.exception.__cause__, RuntimeError)
+        self.assertIsInstance(caught.exception.__cause__, QueryError)
+        self.assertEqual(caught.exception.__cause__.command_index, 1)
+        self.assertEqual(caught.exception.__cause__.command, "UpdateImage")
+        self.assertEqual(caught.exception.__cause__.outcome, "rolled_back")
         self.assertEqual(len(self.workers), 4)
 
     def test_already_processed_selection_does_not_start_model_or_workers(self):

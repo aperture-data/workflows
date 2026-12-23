@@ -235,7 +235,7 @@ class ApertureDBPipeline:
 
         blobs = [item.blob]
 
-        execute_query(self.db, query, blobs)
+        execute_query(self.db, query, blobs, raise_on_error=True)
 
 
 def create_spec(db, args):
@@ -255,7 +255,7 @@ def create_spec(db, args):
                 "results": {"count": True}
             }
         }
-    ])
+    ], raise_on_error=True)
     # TODO: Support incremental crawl here
     count = results[0]['FindEntity']['count']
     if count > 0:
@@ -274,12 +274,11 @@ def create_spec(db, args):
                     "id": spec_id,
                 }
             }
-        }])
+        }], raise_on_error=True)
 
 
 def create_indexes(db):
-    logger.info(
-        "Creating indexes. This will generate a partial error if the index already exists.")
+    logger.info("Creating crawl indexes.")
     execute_query(db, [
         {
             "CreateIndex": {
@@ -321,7 +320,7 @@ def create_indexes(db):
                 "property": "id",
             }
         },
-    ])
+    ], success_statuses=(0, 2), raise_on_error=True)
 
 
 def create_run(db, spec_id, run_id, stats):
@@ -351,7 +350,7 @@ def create_run(db, spec_id, run_id, stats):
     properties['id'] = run_id
     properties['spec_id'] = spec_id
 
-    status, _, _ = execute_query(db, [{
+    execute_query(db, [{
         "FindEntity": {
             "with_class": "CrawlSpec",
             "constraints": ["$id", "==", {"json": spec_id}],
@@ -380,9 +379,7 @@ def create_run(db, spec_id, run_id, stats):
             "src": 2,
             "dst": 3,
         }
-    }])
-    if status:
-        raise RuntimeError(f"Could not record CrawlRun {run_id} for crawl {spec_id}")
+    }], raise_on_error=True)
 
 
 def delete_crawl(db, spec_id):
@@ -439,7 +436,7 @@ def delete_crawl(db, spec_id):
                 "ref": 4,
             }
         },
-    ])
+    ], raise_on_error=True)
     logger.info(f"Deleted Crawl {spec_id}")
 
 
@@ -455,7 +452,7 @@ def delete_all(db):
                 },
             },
         },
-    ])
+    ], raise_on_error=True)
     if 'entities' not in results[0]['FindEntity']:
         logger.warning("No Crawls to delete")
         return

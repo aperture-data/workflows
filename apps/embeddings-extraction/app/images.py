@@ -20,6 +20,7 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
 
     def __init__(self, pool, embedder, done_property: str):
 
+        self.strict_response_validation = True
         self.pool = pool
         self.embedder = embedder
         self.done_property = done_property
@@ -27,9 +28,7 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
         query = [{'FindImage': {'constraints': predicate(self.done_property, '!=', True), 'results': {
             'list': ['_uniqueid']}, 'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"FindImage count query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindImage"]
@@ -71,14 +70,15 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
 
         return query, []
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             uniqueids = [i["_uniqueid"]
                          for i in response[0]["FindImage"]["entities"]]
-        except BaseException:
-            logger.exception(f"error: {response}")
-            return 0
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid media response for input {input_index}") from exc
+        if len(uniqueids) != len(r_blobs):
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
 
         desc_blobs = []
 
@@ -113,8 +113,4 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
                             'source_type': 'image',
                             'extraction_type': 'image'}}})
 
-        with self.pool.get_connection() as db:
-            r, _ = db.query(query, desc_blobs)
-
-            if not db.last_query_ok():
-                db.print_last_response()
+        self.pool.execute_query(query, desc_blobs, raise_on_error=True)

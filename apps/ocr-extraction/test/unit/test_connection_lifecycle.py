@@ -71,7 +71,7 @@ class FreshPoolTests(unittest.TestCase):
         self.assertEqual(self.pool.available(), 1)
 
     def test_closed_constructor_checkout_can_still_clone_its_effective_verified_config(self):
-        config = Configuration(name='ocr-test', host='fixture.invalid', port=55551, username='fixture',
+        config = Configuration(name='ocr-test', host='fixture.invalid', port=55555, username='fixture',
                                password='fixture', use_ssl=True, verify_hostname=True,
                                ca_cert='/ca/ca.crt')
         template = Connector(config=config)
@@ -113,6 +113,8 @@ class ErrorPropagationTests(unittest.TestCase):
             with self.subTest(kind=name), redirect_stdout(io.StringIO()):
                 generator = self.load_generator(name, factory)
                 self.assertIs(generator.strict_response_validation, True)
+                with self.assertRaisesRegex(RuntimeError, 'input 0'):
+                    generator.response_handler([], [], [{}], [], 0)
 
     def test_joined_callback_errors_fail_each_requested_ocr_phase(self):
         for phase in ['Image', 'PDF']:

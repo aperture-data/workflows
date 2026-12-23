@@ -33,6 +33,8 @@ def caption_images(
     with pool.get_connection() as db:
         querier = ParallelQuery.ParallelQuery(db)
         querier.query(data, batchsize=1, numthreads=num_workers, stats=True)
+        if querier.error_counter:
+            raise RuntimeError(f"Image captioning failed in {querier.error_counter} batches")
 
 
 def main():

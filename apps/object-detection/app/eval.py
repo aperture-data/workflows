@@ -57,9 +57,7 @@ def push_to_aperturedb(pool, img_id, detections, classes, source, confidence_thr
 
         q.append(abb)
 
-    status, _, _ = pool.execute_query(q)
-    if status != 0:
-        raise RuntimeError("Failed to save object detections to ApertureDB")
+    pool.execute_query(q, raise_on_error=True)
 
 
 def cleanup_bboxes_from_aperturedb(pool, source):
@@ -69,11 +67,7 @@ def cleanup_bboxes_from_aperturedb(pool, source):
 
     print(f"Cleaning up bboxes with source: {source} from ApertureDB...")
 
-    with pool.get_connection() as db:
-        db.query(q)
-
-        if not db.last_query_ok():
-            db.print_last_response()
+    pool.execute_query(q, raise_on_error=True)
 
     print(f"Done cleaning up.")
 
@@ -125,18 +119,8 @@ def main(params):
     if params.max_retrieved > 0:
         q[0]['FindImage']['limit'] = params.max_retrieved
 
-    with pool.get_connection() as db:
-        res, _ = db.query(q)
-        try:
-            response = res[0]["FindImage"]
-            if response.get('status', 0) != 0:
-                raise RuntimeError("Failed to select images for object detection")
-            image_ids = [image['_uniqueid']
-                         for image in response.get('entities', [])]
-        except BaseException:
-            print("Error getting total images:")
-            db.print_last_response()
-            raise
+    _, res, _ = pool.execute_query(q, raise_on_error=True)
+    image_ids = [image['_uniqueid'] for image in res[0]["FindImage"].get('entities', [])]
 
     if not image_ids:
         print("No images to process.")

@@ -1,9 +1,8 @@
 from aperturedb.Constraints import predicate
 from schema import Segment, Embedding
-from typing import Iterator, Optional, Tuple
+from typing import Iterator
 from uuid import uuid4
 import math
-import json
 from datetime import datetime, timezone
 from aperturedb.CommonLibrary import create_connector, execute_query
 import logging
@@ -43,25 +42,10 @@ class AperturedbIO:
         self.n_embeddings = 0
         self._record_run = False
 
-    def execute_query(self,
-                      query: Iterator[dict],
-                      blobs: Optional[Iterator[bytes]] = [],
-                      success_statuses=[0],
-                      strict_response_validation=True,
-                      ) -> Tuple[list[dict], list[bytes]]:
-        """Execute a query on ApertureDB and return the results
-
-        TODO: Support mock
-        """
-        status, results, result_blobs = execute_query(
-            client=self.db,
-            query=query,
-            blobs=blobs, strict_response_validation=strict_response_validation, success_statuses=success_statuses
+    def execute_query(self, query, blobs=None, success_statuses=(0,)):
+        _, results, result_blobs = execute_query(
+            self.db, query, blobs, success_statuses=success_statuses, raise_on_error=True
         )
-        if not self.db.last_query_ok():
-            raise ValueError(
-                f"Query failed with status {status}: {json.dumps(results, indent=2)}")
-
         return results, result_blobs
 
     def __enter__(self):
@@ -70,7 +54,7 @@ class AperturedbIO:
     def __exit__(self, exc_type, exc_value, traceback):
         """Flush any remaining descriptors and update job document"""
         if exc_type is not None:
-            logger.error(f"Error during processing: {exc_value}")
+            return
         self.batcher.flush()
         if self._record_run:
             self.create_run()

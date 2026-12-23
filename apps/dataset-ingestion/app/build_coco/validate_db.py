@@ -1,6 +1,5 @@
 from aperturedb.Constraints import predicate
 import argparse
-import json
 import os
 
 from aperturedb import Utils
@@ -12,16 +11,8 @@ from aperturedb import DescriptorDataCSV
 from aperturedb.CommonLibrary import create_connector, execute_query
 
 
-def parse_count_result(r):
-    if len(r) >= 1:
-        cmd, res = list(r[0].items())[0]
-        if res["status"] == 0 and "count" in res:
-            return res["count"]
-    return json.dumps(r)
-
-
 def check_counts(json_result, csv_data, what):
-    num_found = parse_count_result(json_result)
+    num_found = next(iter(json_result[0].values()))["count"]
     num_expected = len(csv_data)
     if num_found == num_expected:
         print("All {} {} found".format(num_found, what))
@@ -34,7 +25,7 @@ def count_images(client, csv_folder, corpus):
     q = [{'FindImage': {'constraints': ['all', predicate('id', '>', 0), predicate(
         'corpus', '==', corpus)], 'results': {'count': True}, 'blobs': False}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
 
     in_csv_file = csv_folder + corpus + "_images.adb.csv"
     d = ImageDataCSV.ImageDataCSV(in_csv_file, check_image=False, class_name='Images')
@@ -45,7 +36,7 @@ def count_bboxes(client, csv_folder, corpus):
     q = [{'FindBoundingBox': {'constraints': ['all', predicate(
         'bbox_id', '>', 0), predicate('corpus', '==', corpus)], 'results': {'count': True}}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
 
     in_csv_file = csv_folder + corpus + "_bboxes.adb.csv"
     d = BBoxDataCSV.BBoxDataCSV(in_csv_file, class_name='BoundingBoxes', image_class='Images')
@@ -56,7 +47,7 @@ def count_polygons(client, csv_folder, corpus):
     q = [{'FindPolygon': {'constraints': predicate(
         'corpus', '==', corpus), 'results': {'count': True}}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
 
     in_csv_file = csv_folder + corpus + "_polygons.adb.csv"
     d = PolygonDataCSV.PolygonDataCSV(in_csv_file, class_name='Polygons', image_class='Images')
@@ -67,7 +58,7 @@ def count_segmentations(client, csv_folder, corpus):
     q = [{'FindImage': {'constraints': ['all', predicate('seg_id', '>', 0), predicate(
         'corpus', '==', corpus)], 'results': {'count': True}, 'blobs': False}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
 
     in_csv_file = csv_folder + corpus + "_pixelmaps.adb.csv"
     d = ImageDataCSV.ImageDataCSV(in_csv_file, check_image=False, class_name='Images')
@@ -78,7 +69,7 @@ def count_segmentation_connections(client, csv_folder, corpus):
     q = [{'FindConnection': {'with_class': 'segmentation', 'constraints': predicate(
         'corpus', '==', corpus), 'results': {'count': True}}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
 
     in_csv_file = csv_folder + corpus + "_img_pixelmap_connections.adb.csv"
     d = ConnectionDataCSV.ConnectionDataCSV(in_csv_file)
@@ -100,7 +91,7 @@ def count_descriptors(client, csv_folder, corpus):
                             'list': ['_uniqueid']}, 'blobs': False, 'uniqueids': True}}, {
                                 'FindDescriptor': {'with_class': 'ViT-B/16', 'is_connected_to': {'ref': 1}, 'results': {'list': ['_uniqueid']}, 'uniqueids': True, 'group_by_source': True}}]
 
-    _, r, _ = execute_query(client, q, [])
+    _, r, _ = execute_query(client, q, raise_on_error=True)
     d_entities = r[1]["FindDescriptor"]["entities"]
     count = 0
     for img in r[0]["FindImage"]["entities"]:

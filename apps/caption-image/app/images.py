@@ -41,6 +41,7 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
 
     def __init__(self, pool, caption_image_property: str, batch_size: int = 32):
 
+        self.strict_response_validation = True
         self.pool = pool
         self.caption_image_property = caption_image_property
 
@@ -64,9 +65,7 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
                         'list': ['_uniqueid']},
                     'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"Error executing query to find images: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindImage"]
@@ -109,38 +108,17 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
 
         return query, []
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             uniqueids = [i["_uniqueid"]
                          for i in response[0]["FindImage"]["entities"]]
-        except Exception as e:
-            logger.exception(f"error parsing uniqueids from response: {response}")
-            raise RuntimeError(f"error parsing uniqueids from response: {response}") from e
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid image response for input {input_index}") from exc
 
         if len(uniqueids) != len(r_blobs):
-            logger.error(
-                f"Mismatch in response: {len(uniqueids)} uniqueids vs "
-                f"{len(r_blobs)} blobs")
-            query_fail = []
-            ref_idx = 1
-            for uid in uniqueids:
-                query_fail.append(
-                    {'FindImage': {'_ref': ref_idx, 'constraints': predicate('_uniqueid', '==', uid)}})
-                query_fail.append({
-                    "UpdateImage": {
-                        "ref": ref_idx,
-                        "properties": {
-                            self.caption_image_property + "_done": True,
-                            self.caption_image_property + "_failed": True,
-                            self.caption_image_property + "_error": "Mismatch in blob response"
-                        }
-                    }
-                })
-                ref_idx += 1
-            status, r, _ = self.pool.execute_query(query_fail)
-            if status != 0:
-                logger.error(f"Failed to update images on mismatch: {r}")
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
+        if not uniqueids:
             return 0
 
         processor, model = get_model_and_processor()
@@ -233,9 +211,6 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
             })
             ref_idx += 1
 
-        status, r, _ = self.pool.execute_query(query)
-        if status != 0:
-            logger.error(f"Query failed: {r}")
-            raise RuntimeError(f"Query failed: {r}")
+        self.pool.execute_query(query, raise_on_error=True)
 
         return len(valid_uniqueids)

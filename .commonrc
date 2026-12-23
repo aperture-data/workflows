@@ -34,8 +34,8 @@ fi
 
 echo "COMMAND: $COMMAND"
 
-export DB_HOST="lenz"
-export DB_PORT="55551"
+export DB_HOST="http-proxy"
+export DB_PORT="55555"
 export DB_PASS="admin"
 
 cleanup() {

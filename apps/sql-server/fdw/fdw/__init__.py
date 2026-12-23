@@ -415,17 +415,8 @@ class FDW(ForeignDataWrapper):
                            get_result_objects: Optional[Callable],
                            ) -> Generator[Tuple[dict, Optional[bytes]], None, List[dict]]:
         start_time = datetime.now()
-        status, results, response_blobs = execute_query(query, query_blobs)
+        results, response_blobs = execute_query(query, query_blobs)
         elapsed_time = datetime.now() - start_time
-
-        if not results or \
-            len(results) != len(query) or \
-                not isinstance(results, list) or \
-            status != 0:
-            logger.warning(
-                f"Query Error:{query} -> {status} {results}")
-            raise ValueError(
-                f"Query Error: {query}. Please check the class and columns. Results: {status} {results}")
 
         if get_result_objects:
             # If a special function is provided, apply it to the results.

@@ -28,13 +28,12 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
     def __init__(self, db, *args, **kwargs):
         self.batch_size = kwargs.get("batch_size", 1)
         self.generate_embeddings = kwargs.get("generate_embeddings", False)
+        self.strict_response_validation = True
         self.pool = ConnectionPool(connection_factory=db.clone)
         query = [{'FindImage': {'constraints': predicate(PROCESSED_LABEL_IMAGES, '!=', True), 'results': {
             'list': ['_uniqueid']}, 'uniqueids': True}}]
 
-        result, response, _ = self.pool.execute_query(query, [])
-        if result != 0:
-            raise RuntimeError(f"Selection query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
         try:
             selection = response[0]["FindImage"]
             if "entities" not in selection and selection.get("returned") != 0:
@@ -63,13 +62,14 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
 
         return query, []
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
         try:
             uniqueids = [i["_uniqueid"]
                          for i in response[0]["FindImage"]["entities"]]
-        except BaseException:
-            print(f"error: {response}")
-            return 0
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"Invalid media response for input {input_index}") from exc
+        if len(uniqueids) != len(r_blobs):
+            raise RuntimeError(f"File count does not match the records for input {input_index}")
 
         desc_blobs = []
         boxes = {}
@@ -133,13 +133,7 @@ class FindImageQueryGenerator(QueryGenerator.QueryGenerator):
                     bb_ref += 1
             ref_counter += (bb_ref + 1)
 
-        # This is not nice, but we need to create a new connection
-        # and this happens in parallel with many threads.
-
-        result, response, _ = self.pool.execute_query(query, desc_blobs)
-        if result != 0:
-            print(f"Error: {response}")
-            return 0
+        self.pool.execute_query(query, desc_blobs, raise_on_error=True)
 
 
 def clean_artifacts(db):
@@ -161,20 +155,17 @@ def clean_artifacts(db):
                                             'count': True}}}, {
                                                 'DeleteBoundingBox': {
                                                     'ref': 2}}]
-    result, response, _ = execute_query(db, query, [])
-    print(f"Cleaning Artifacts... {(response if result != 0 else 'done')}")
+    execute_query(db, query, raise_on_error=True)
 
 
 def add_descriptor_set(db):
 
-    result, response, _ = execute_query(
+    execute_query(
         db, [
             {
                 'CreateIndex': {
                     'target': 'descriptor', 'class': PROCESSED_LABEL_IMAGES, 'property': '_blob', 'kind': 'hnsw', 'params': {
-                        'dimensions': 512, 'metric': 'CS'}}}], [], success_statuses=[
-            0, 2])
-    print(f"Added Descriptor Set... {response if result != 0 else 'done'}")
+                        'dimensions': 512, 'metric': 'CS'}}}], success_statuses=(0, 2), raise_on_error=True)
 
 
 def main(params):
@@ -199,6 +190,8 @@ def main(params):
                   numthreads=params.query_numthreads,
                   stats=True)
 
+    if querier.error_counter:
+        raise RuntimeError(f"Face detection failed in {querier.error_counter} batches")
     print("Done.")
 
 

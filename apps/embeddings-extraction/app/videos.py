@@ -32,9 +32,7 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
         query = [{'FindVideo': {'constraints': predicate(self.done_property, '!=', True), 'results': {
             'list': ['_uniqueid']}, 'uniqueids': True}}]
 
-        status, response, _ = self.pool.execute_query(query)
-        if status != 0:
-            raise RuntimeError(f"FindVideo count query failed: {response}")
+        _, response, _ = self.pool.execute_query(query, raise_on_error=True)
 
         try:
             selection = response[0]["FindVideo"]
@@ -76,7 +74,7 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
         with self.pool.get_connection() as template:
             client = template.clone()
             try:
-                return execute_query(client, query, blobs or [])
+                return execute_query(client, query, blobs, raise_on_error=True)
             finally:
                 client.close()
 
@@ -118,12 +116,12 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
             logger.exception(f"Error generating embeddings from frames: {e}")
             raise RuntimeError("Video frame embedding failed") from e
 
-    def response_handler(self, query, blobs, response, r_blobs):
+    def response_handler(self, query, blobs, response, r_blobs, input_index):
 
         try:
             entities = response[0]["FindVideo"]["entities"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise RuntimeError(f"Invalid video response: {response}") from exc
+            raise RuntimeError(f"Invalid video response for input {input_index}") from exc
 
         for entity in entities:
             uniqueid = entity["_uniqueid"]
@@ -142,9 +140,7 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
                     ],
                 }
             }]
-            status, frame_response, frame_blobs = self._execute_fresh(query)
-            if status != 0:
-                raise RuntimeError(f"Frame extraction failed: {frame_response}")
+            _, _, frame_blobs = self._execute_fresh(query)
             if len(frame_blobs) != len(frame_spec):
                 raise RuntimeError(
                     f"Expected {len(frame_spec)} frames, got {len(frame_blobs)}")
@@ -186,8 +182,6 @@ class FindVideoQueryGenerator(QueryGenerator.QueryGenerator):
                 }
             })
 
-            status, write_response, _ = self._execute_fresh(query2, embeddings)
-            if status != 0:
-                raise RuntimeError(f"Video embedding write failed: {write_response}")
+            self._execute_fresh(query2, embeddings)
 
             logger.info(f"Total frames processed: {len(frame_blobs)}")

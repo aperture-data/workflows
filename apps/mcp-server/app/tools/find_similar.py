@@ -91,14 +91,13 @@ def find_similar_images(query: Annotated[str,
         embedder = Embedder.from_existing_descriptor_set(client, descriptor_set)
         embedding = np.asarray(embedder.embed_text(query), dtype=np.float32).tobytes()
         search = descriptor_search(client, descriptor_set)
-        status, response, blobs = execute_query(client, [
+        _, response, blobs = execute_query(client, [
             {"FindDescriptor": {**search, "k_neighbors": k, "_ref": 1, "uniqueids": True}},
             {"FindImage": {"is_connected_to": {"ref": 1}, "uniqueids": True,
                            "group_by_source": True, "blobs": True, "as_format": "jpg",
                            "results": {"all_properties": True},
-                           "operations": [{"type": "resize", "width": 256}]}}], [embedding])
-    if status != 0:
-        raise RuntimeError(f"Image search failed: {response}")
+                           "operations": [{"type": "resize", "width": 256}]}}],
+            [embedding], raise_on_error=True)
     images = response[1]["FindImage"].get("entities", {})
     documents = []
     for descriptor in response[0]["FindDescriptor"].get("entities", []):

@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from aperturedb.Constraints import predicate
+from aperturedb.QueryError import QueryError
 
 
 APP = Path(os.getenv('WORKFLOW_APP', '/app'))
@@ -62,15 +63,16 @@ class VideoIOTests(unittest.TestCase):
                                          'entities': [{'_blobs_start': 0, '_blobs_count': 4}]}}]
 
     def handle(self):
-        return self.generator.response_handler([], [], self.response, [])
+        return self.generator.response_handler([], [], self.response, [], 0)
 
     def test_response_handler_uses_strict_sdk_validation(self):
         self.assertIs(self.generator.strict_response_validation, True)
 
     def test_failed_frame_extraction_never_embeds_or_attempts_completion(self):
-        self.generator._execute_fresh = Mock(return_value=(
-            1, [{'FindVideo': {'status': -1}}], []))
-        with self.assertRaises(RuntimeError):
+        error = QueryError.from_header({
+            "version": 3, "status": 503, "code": "unavailable", "outcome": "rejected"})
+        self.generator._execute_fresh = Mock(side_effect=error)
+        with self.assertRaises(QueryError):
             self.handle()
         self.embedder.embed_images.assert_not_called()
         self.assertEqual(self.generator._execute_fresh.call_count, 1)
@@ -114,10 +116,12 @@ class VideoIOTests(unittest.TestCase):
         self.assertEqual(self.generator._execute_fresh.call_count, 1)
 
     def test_failed_write_reaches_caller_without_retry(self):
-        self.generator._execute_fresh = Mock(side_effect=[
-            (0, self.extracted, self.frames), (1, [{'status': -1}], [])])
-        with self.assertRaises(RuntimeError):
+        error = QueryError.from_header({
+            "version": 3, "status": 500, "code": "write_unconfirmed", "outcome": "unknown"})
+        self.generator._execute_fresh = Mock(side_effect=[(0, self.extracted, self.frames), error])
+        with self.assertRaises(QueryError) as caught:
             self.handle()
+        self.assertIs(caught.exception, error)
         self.assertEqual(self.generator._execute_fresh.call_count, 2)
 
     def test_uncertain_transport_closes_fresh_client_without_replaying_write(self):
@@ -129,7 +133,7 @@ class VideoIOTests(unittest.TestCase):
         with self.assertRaises(ConnectionError) as caught:
             self.generator._execute_fresh(query, [b'vector'])
         self.assertIs(caught.exception, failure)
-        self.assertEqual(self.execute.call_count, 1)
+        self.execute.assert_called_once_with(fresh, query, [b'vector'], raise_on_error=True)
         self.pool.template.clone.assert_called_once_with()
         fresh.close.assert_called_once_with()
         self.pool.template.query.assert_not_called()

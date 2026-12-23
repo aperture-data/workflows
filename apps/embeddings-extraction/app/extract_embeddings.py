@@ -1,4 +1,5 @@
 from aperturedb.Constraints import predicate
+from aperturedb.CommonLibrary import execute_query
 import os
 import argparse
 import logging
@@ -34,7 +35,7 @@ def clean_embeddings(db):
     if not utils.remove_descriptorset(TEXT_DESCRIPTOR_SET):
         raise RuntimeError("Could not remove descriptor class")
     print('Cleaning Embeddings...')
-    db.query(
+    execute_query(db,
         [
             {
                 'UpdateImage': {
@@ -52,8 +53,8 @@ def clean_embeddings(db):
                     'ref': 2}}, {
                 'UpdateVideo': {
                     'constraints': predicate(
-                        VIDEO_EXTRACTION_DONE_PROPERTY, '!=', None), 'remove_props': [VIDEO_EXTRACTION_DONE_PROPERTY]}}])
-    db.print_last_response()
+                        VIDEO_EXTRACTION_DONE_PROPERTY, '!=', None), 'remove_props': [VIDEO_EXTRACTION_DONE_PROPERTY]}}],
+        raise_on_error=True)
 
 
 def main(params):
@@ -84,6 +85,8 @@ def main(params):
                       numthreads=params.numthreads,
                       stats=True)
 
+        if querier.error_counter:
+            raise RuntimeError(f"Image embedding extraction failed in {querier.error_counter} batches")
         print("Done with Images.")
 
     if params.extract_pdfs:
@@ -104,6 +107,8 @@ def main(params):
                       numthreads=params.numthreads,
                       stats=True)
 
+        if querier.error_counter:
+            raise RuntimeError(f"PDF embedding extraction failed in {querier.error_counter} batches")
         print("Done with PDFs.")
 
     if params.extract_videos:

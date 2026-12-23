@@ -27,12 +27,12 @@ services:
   seed:
     image: aperturedata/workflows-ocr-extraction-tests:${VERSION:-latest}
     depends_on:
-      lenz:
+      http-proxy:
         condition: service_healthy
     working_dir: /app
     environment:
-      DB_HOST: lenz
-      DB_PORT: 55551
+      DB_HOST: http-proxy
+      DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
       APERTUREDB_KEY: ""
@@ -48,8 +48,8 @@ services:
       seed:
         condition: service_completed_successfully
     environment:
-      DB_HOST: lenz
-      DB_PORT: 55551
+      DB_HOST: http-proxy
+      DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
       CA_CERT: /ca/ca.crt
@@ -66,8 +66,8 @@ services:
       ocr-extraction:
         condition: service_completed_successfully
     environment:
-      DB_HOST: lenz
-      DB_PORT: 55551
+      DB_HOST: http-proxy
+      DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
       CA_CERT: /ca/ca.crt
