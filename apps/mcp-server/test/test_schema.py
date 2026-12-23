@@ -101,7 +101,10 @@ class TestSchemaTools:
         data = json.loads(result.content[0].text)
         assert data == {"items": [{
             "matched": 5, "src": "entity:Person", "dst": "entity:Company",
-            "properties": {"since": {"matched": 5, "indexed": True, "type": "Number"}},
+            "properties": {
+                "since": {"matched": 5, "indexed": True, "type": "Number"},
+                "level": {"matched": 5, "indexed": False, "type": "Number"},
+            },
         }]}
 
     @pytest.mark.asyncio

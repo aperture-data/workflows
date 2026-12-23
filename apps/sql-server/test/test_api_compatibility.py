@@ -72,9 +72,14 @@ def test_typed_schema_index_flags_are_scoped_to_exact_endpoint_categories():
         "edges": [{"class": {"src": "Same", "connection": "Links", "dst": "Same"},
                    "target": {"src": "entity", "dst": target}, "matched": 1,
                    "properties": {"rank": {"count": 1, "type": "Number"}}} for target in ("image", "entity")]}
-    indexes = [{"target": "image", "class": "Same", "property": "id"},
+    indexes = [{"target": "image", "class": "Same", "property": "id", "disabled": False},
+               {"target": "entity", "class": "Same", "property": "id", "disabled": True},
                {"target": {"src": "entity", "dst": "image"},
-                "class": {"src": "Same", "connection": "Links", "dst": "Same"}, "property": "rank"}]
+                "class": {"src": "Same", "connection": "Links", "dst": "Same"},
+                "property": "rank", "disabled": False},
+               {"target": {"src": "entity", "dst": "entity"},
+                "class": {"src": "Same", "connection": "Links", "dst": "Same"},
+                "property": "rank", "disabled": True}]
     nodes = schema.native_classes("entities", source, indexes)
     assert set(nodes) == {"entity:Same", "image:Same"}
     assert not nodes["entity:Same"]["properties"]["id"]["indexed"]
@@ -82,6 +87,26 @@ def test_typed_schema_index_flags_are_scoped_to_exact_endpoint_categories():
     edges = schema.native_classes("connections", source, indexes)["Links"]
     assert [edge["properties"]["rank"]["indexed"] for edge in edges] == [True, False]
     assert "indexed" not in source["nodes"][0]["properties"]["id"]
+
+
+def test_descriptor_tables_exclude_disabled_engines(fdw, monkeypatch):
+    package, _ = fdw
+    setup_snapshot(package)
+    descriptor = importlib.import_module(package.__name__ + ".descriptor")
+    flat = {"class": "Faces", "kind": "flat", "disabled": True,
+            "params": {"dimensions": 2, "metric": ["L2"]}, "metadata": {"model": "paused"}}
+    indexes = [flat, {**flat, "class": "Paused"},
+               {"class": "Faces", "kind": "hnsw", "disabled": False,
+                "params": {"dimensions": 2, "metric": ["CS"]}, "metadata": {"model": "active"}}]
+    monkeypatch.setattr(descriptor, "execute_query", lambda query: (
+        0, [{"GetIndexes": {"indexes": indexes}}], []))
+    definitions = descriptor.get_descriptor_sets()
+    assert set(definitions) == {"Faces"}
+    assert definitions["Faces"]["model"] == "active"
+    engines = definitions["Faces"]["_indexes"]
+    assert engines == [{"kind": "hnsw", "params": {"metric": ["CS"]}}]
+    with pytest.raises(ValueError, match="No descriptor index"):
+        descriptor.vector_selector({}, [{"FindDescriptor": {"k_neighbors": 1, "engine": "Flat"}}], engines)
 
 
 def setup_snapshot(package):

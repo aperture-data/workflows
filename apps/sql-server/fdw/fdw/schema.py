@@ -8,6 +8,7 @@ def property_info(value):
 
 def native_classes(field, schema, indexes):
     classes = {}
+    indexes = [index for index in indexes if not index.get("disabled")]
     for record in schema.get("nodes" if field == "entities" else "edges", []):
         item = deepcopy(record)
         if field == "entities":

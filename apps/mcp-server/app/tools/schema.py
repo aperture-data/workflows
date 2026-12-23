@@ -32,6 +32,15 @@ class ConnectionClassDescriptions(BaseModel):
     items: List[ConnectionClassDescription]
 
 
+def _properties(utils, target, classes, description):
+    indexed = {index["property"] for index in utils.get_indexes(target=target, class_name=classes)
+               if not index.get("disabled")}
+    return {
+        name: PropertyDescription(matched=info["count"], indexed=name in indexed, type=info["type"])
+        for name, info in description.get("properties", {}).items()
+    }
+
+
 @declare_mcp_tool
 def list_entity_classes() -> ClassList:
     with connection_pool.get_utils() as utils:
@@ -54,12 +63,9 @@ def describe_entity_class(class_name: Annotated[str, Field(
             None)
         if description is None:
             raise ValueError(f"Entity class '{class_name}' not found in schema.")
-        indexed = {index["property"]
-                   for index in utils.get_indexes(target="entity", class_name=class_name)}
-    return EntityClassDescription(matched=description["matched"], properties={
-        name: PropertyDescription(matched=info["count"],
-                                  indexed=name in indexed, type=info["type"])
-        for name, info in description.get("properties", {}).items()})
+        return EntityClassDescription(
+            matched=description["matched"],
+            properties=_properties(utils, "entity", class_name, description))
 
 
 @declare_mcp_tool
@@ -81,18 +87,10 @@ def describe_connection_class(class_name: Annotated[str, Field(
         for description in descriptions:
             target = description["target"]
             classes = description["class"]
-            indexed = {index["property"] for index in utils.get_indexes(target=target, class_name=classes)}
             items.append(
                 ConnectionClassDescription(
                     matched=description["matched"],
                     src=target["src"] + ":" + classes["src"],
                     dst=target["dst"] + ":" + classes["dst"],
-                    properties={
-                        name: PropertyDescription(
-                            matched=info["count"],
-                            indexed=name in indexed,
-                            type=info["type"]) for name,
-                        info in description.get(
-                            "properties",
-                            {}).items()}))
+                    properties=_properties(utils, target, classes, description)))
     return ConnectionClassDescriptions(items=items)

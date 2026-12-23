@@ -123,7 +123,7 @@ class DescriptorSetsResponse(BaseModel):
 
 @declare_mcp_tool
 def list_descriptor_sets() -> DescriptorSetsResponse:
-    """List populated descriptor classes whose index metadata identifies an embedder."""
+    """List populated descriptor classes whose active index identifies an embedder."""
     with connection_pool.get_utils() as utils:
         from aperturedb.ServerCompatibility import preferred_vector_index
         by_class = {}
@@ -132,7 +132,7 @@ def list_descriptor_sets() -> DescriptorSetsResponse:
         sets = []
         for name, indexes in by_class.items():
             index = preferred_vector_index(indexes)
-            if not Embedder.check_properties(index.get("metadata", {})):
+            if index is None or not Embedder.check_properties(index.get("metadata", {})):
                 continue
             count = utils.count_descriptors_in_set(name)
             if count:

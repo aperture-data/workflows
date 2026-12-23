@@ -58,7 +58,7 @@ def load_connection_testdata(client):
             "src": i * 2 + 1,
             "dst": i * 2 + 2,
             "class": "WorksAt",
-            "properties": {"since": 2020 + i}
+            "properties": {"since": 2020 + i, "level": i}
         }})
 
     execute_query(client, query)
@@ -113,24 +113,22 @@ def load_text_descriptors_testdata(client):
     """
     Create some test data for the text descriptor suite.
     """
-    query = []
-    blobs = []
-
     for i, model in enumerate(TEXT_MODELS):
         set_name = f"TestText_{i}"
-        query.append({'CreateIndex': {'target': 'descriptor',
-                                      'class': set_name,
-                                      'property': '_blob',
-                                      'kind': 'hnsw',
-                                      'params': {'dimensions': model['dimensions'],
-                                                 'metric': 'CS'},
-                                      'metadata': {'description': 'Test set for descriptor suite',
-                                                   'embeddings_provider': model['provider'],
-                                                   'embeddings_model': model['model'],
-                                                   'embeddings_pretrained': model['corpus']}}})
+        disabled_name = f"DisabledText_{i}"
+        index = {'target': 'descriptor', 'property': '_blob', 'kind': 'hnsw',
+                 'params': {'dimensions': model['dimensions'], 'metric': 'CS'},
+                 'metadata': {'description': 'Test set for descriptor suite',
+                              'embeddings_provider': model['provider'],
+                              'embeddings_model': model['model'],
+                              'embeddings_pretrained': model['corpus']}}
+        query = [
+            {'CreateIndex': {**index, 'class': set_name}},
+            {'CreateIndex': {**index, 'class': disabled_name, 'disabled': True}},
+        ]
 
         # https://github.com/aperture-data/athena/issues/1738
-        status, response, _ = execute_query(client, query, blobs)
+        status, response, _ = execute_query(client, query)
         assert status == 0, f"Failed to create descriptor set: {response}"
         query = []
         blobs = []
@@ -141,8 +139,10 @@ def load_text_descriptors_testdata(client):
                          'text': text, 'url': f'https://example.com/doc_{j}'}}})
             blobs.append(embedding)
 
-    status, _, _ = execute_query(client, query, blobs)
-    assert status == 0
+        query.append({'AddDescriptor': {'class': disabled_name}})
+        blobs.append(random_embedding(model["dimensions"]))
+        status, _, _ = execute_query(client, query, blobs)
+        assert status == 0
 
 
 def load_images_testdata(client):
@@ -193,9 +193,14 @@ if __name__ == "__main__":
     load_connection_testdata(client)
     status, _, _ = execute_query(client, [
         {"CreateIndex": {"target": "entity", "class": "Person", "property": "name", "kind": "ordered"}},
+        {"CreateIndex": {"target": "entity", "class": "Person", "property": "age",
+                         "kind": "ordered", "disabled": True}},
         {"CreateIndex": {"target": {"src": "entity", "dst": "entity"},
                          "class": {"src": "Person", "connection": "WorksAt", "dst": "Company"},
                          "property": "since", "kind": "ordered"}},
+        {"CreateIndex": {"target": {"src": "entity", "dst": "entity"},
+                         "class": {"src": "Person", "connection": "WorksAt", "dst": "Company"},
+                         "property": "level", "kind": "ordered", "disabled": True}},
         {"AddEntity": {"class": "Empty", "_ref": 1}},
         {"AddConnection": {"class": "Propertyless", "src": 1, "dst": 1}},
     ])

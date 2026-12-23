@@ -29,7 +29,7 @@ class TestFindSimilarTools:
 
     @pytest.mark.asyncio
     async def test_list_descriptor_sets(self, client):
-        """Test listing all descriptor sets."""
+        """Only list populated descriptor sets with an active vector index."""
         result = await client.call_tool("list_descriptor_sets")
 
         # With FastMCP, structured responses are in .data
@@ -40,6 +40,7 @@ class TestFindSimilarTools:
         # Should have at least the test descriptor set we created
         assert len(sets) > 0
         assert any(s.name == "TestText_0" for s in sets)
+        assert all(s.name != "DisabledText_0" for s in sets)
 
         # Check structure of each set
         for descriptor_set in sets:

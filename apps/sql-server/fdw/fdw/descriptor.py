@@ -130,7 +130,7 @@ def descriptor_schema() -> List[TableDefinition]:
 
 
 def get_descriptor_sets():
-    """Read vector definitions and retain model/fingerprint customer metadata."""
+    """Read active vector definitions and retain model/fingerprint customer metadata."""
     status, response, _ = execute_query(
         [{"GetIndexes": {"target": "descriptor", "property": "_blob"}}])
     if status != 0:
@@ -138,6 +138,8 @@ def get_descriptor_sets():
     classes = get_classes("entities")
     by_class = {}
     for index in response[0]["GetIndexes"].get("indexes", []):
+        if index.get("disabled"):
+            continue
         by_class.setdefault(index["class"], []).append(index)
     result = {}
     for name, indexes in by_class.items():
