@@ -33,10 +33,6 @@ services:
             interval: 2s
             timeout: 2s
             retries: 60
-        # Workflow clients use native TLS only on the project network.
-        ports: !override
-            - "${GATEWAY:-}:${HTTP_PORT:-8087}:8081"
-            - "${GATEWAY:-}:${HTTPS_PORT:-8443}:8443"
 
     # Workflows trust the proxy's certificate as /ca/ca.crt.
     ca-export:

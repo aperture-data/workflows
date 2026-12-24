@@ -1,3 +1,0 @@
-services:
-  proxy:
-    ports: !reset []

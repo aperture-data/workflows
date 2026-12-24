@@ -21,6 +21,7 @@ env:
   # The tests run the ApertureDB Compose package at dev, the newest athena main
   # release. It is not part of any image, so the input hashes leave it out.
   APERTUREDB_VERSION: dev
+  APERTUREDB_PORTS_FILE: aperturedb.no-ports.yml
 
 jobs:
   get-version:

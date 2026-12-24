@@ -1,9 +1,9 @@
 # The database comes from the published ApertureDB Docker Compose package;
-# no-ports.yml keeps it off the host's ports.
+# aperturedb.no-ports.yml keeps it off the host's ports.
 include:
   - path:
       - oci://aperturedata/aperturedb-compose-single-node:${APERTUREDB_VERSION:-dev}
-      - no-ports.yml
+      - ../../../aperturedb.no-ports.yml
     project_directory: .
 services:
   tests:

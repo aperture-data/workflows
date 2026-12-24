@@ -33,6 +33,7 @@ include:
     - path:
           - oci://aperturedata/aperturedb-compose-single-node:${APERTUREDB_VERSION:-dev}
           - aperturedb.compose.yml
+          - ${APERTUREDB_PORTS_FILE:-aperturedb.ports.yml}
       # Resolve aperturedb.compose.yml's relative paths from this directory.
       project_directory: .
       env_file: aperturedb.env
