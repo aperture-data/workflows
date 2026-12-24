@@ -1,7 +1,7 @@
 # Server compatibility
 
-These workflows use ApertureDB 1.0.0. Prebuilt workflow images include the
-Python SDK and workflow runtime. To run ApertureDB locally, follow the
+Prebuilt workflow images include the Python SDK and workflow runtime.
+To run ApertureDB locally, follow the
 [Docker Compose guide](https://docs.aperturedata.io/administration/deployment/docker-compose).
 
 Media ingestion uses explicit Images, Videos, Blobs, BoundingBoxes and Polygons
@@ -100,7 +100,7 @@ tests and pushes only the apps whose published image lacks that hash.
 Application tests use the same wheels stored in the base. The database runs
 separately, so its version does not affect the image hash.
 
-The root [`VERSION`](VERSION) file specifies the release version in `MAJOR.MINOR.PATCH` format (for example, `1.0.0`), with no prefix or leading zeros.
+The root [`VERSION`](VERSION) file specifies the release version in `MAJOR.MINOR.PATCH` format, with no prefix or leading zeros.
 Update and commit this file for each release. A push to `main` publishes application images using that exact tag, for example `aperturedata/workflows-rag:1.0.11`. An SDK update from infra can rebuild affected images under the current release tag. Once the build and test jobs succeed, CI reports the version to infra.
 
 Pull requests and manual CI runs build and test local images with temporary `pr-...` and `adhoc-...` tags. CI passes the shared base image to the app jobs through the private Docker Hub repository `aperturedata/workflows-base`, tagged `ci-<input hash>`, so a run with the same base inputs and version reuses it. To delete the `ci-` tags no run has pushed or pulled for a week, run `scripts/ci-base-image.sh sweep aperturedata/workflows-base 7` with a Docker Hub user token that can delete tags. To build the base locally, run `bash base/docker/build.sh`.
