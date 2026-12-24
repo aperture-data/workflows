@@ -1,27 +1,9 @@
 # Server compatibility
 
-These workflows use ApertureDB server 1.0.0 with protocol v3 and the Python SDK and workflows runtime from SDK release 1.0.3.
-Building from source requires Docker Hub pull access to the private
-`aperturedata/aperturedb-workflows` wheel. Run `docker login` before building.
-ORAS reads the Docker credentials. Prebuilt workflow images already include
-the runtime. GitHub Actions uses the repository's `DOCKERHUB` secret in both
-the version and base build jobs. Fork pull requests without this secret
-cannot run the authenticated build.
+These workflows use ApertureDB 1.0.0. Prebuilt workflow images include the
+Python SDK and workflow runtime. To run ApertureDB locally, follow the
+[Docker Compose guide](https://docs.aperturedata.io/administration/deployment/docker-compose).
 
-The base build script pulls the SDK and workflows runtime wheels from the Docker
-Hub artifacts `aperturedata/aperturedb-python:dev` and
-`aperturedata/aperturedb-workflows:dev` using ORAS 1.3. The aperturedb-python
-repository releases both under the SDK version. The runtime provides `wf-start`,
-the status server and the shared modules that applications import from
-`aperturedb_workflows`. CI resolves both tags and the CPU notebook
-`aperturedata/aperturedb-notebook-cpu:dev`, which jupyterlab builds on, once per
-run, and also runs when infra moves the SDK. Each app has its own input hash,
-over the SDK and runtime wheels, the CPU notebook, the files outside `apps/`,
-its own folder and the folders of the apps it builds `FROM`. A run builds,
-tests and pushes only the apps whose published image lacks that hash. The tests
-run the ApertureDB Compose package at `dev`, the newest athena main release; it
-is not part of any image, so the hash leaves it out. Application tests install
-the same wheels stored in the base.
 Media ingestion uses explicit Images, Videos, Blobs, BoundingBoxes and Polygons
 classes. Embedding search spaces are descriptor classes with native vector indexes;
 model identity and fingerprints are stored in index metadata.
@@ -96,6 +78,27 @@ Certain parameters are supported by all workflow images:
 * **`USE_REST`**: Use the REST API instead of the TCP connection. Defaults to `false`. We recommend that you do not change this.
 
 ### Building Docker images
+
+The workflows use protocol v3 and the Python SDK and workflow runtime from
+SDK release 1.0.3. Building from source requires Docker Hub access to the private
+`aperturedata/aperturedb-workflows` wheel. Run `docker login` before building.
+ORAS reads the Docker credentials. GitHub Actions uses the repository's
+`DOCKERHUB` secret in the version and base build jobs. Fork pull requests
+without this secret cannot run the authenticated build.
+
+The base build script pulls the SDK and workflows runtime wheels from the Docker
+Hub artifacts `aperturedata/aperturedb-python:dev` and
+`aperturedata/aperturedb-workflows:dev` using ORAS 1.3. The aperturedb-python
+repository releases both under the SDK version. The runtime provides `wf-start`,
+the status server and the shared modules that applications import from
+`aperturedb_workflows`. CI resolves both tags and the CPU notebook
+`aperturedata/aperturedb-notebook-cpu:dev`, which jupyterlab builds on, once per
+run, and also runs when infra moves the SDK. Each app has its own input hash,
+over the SDK and runtime wheels, the CPU notebook, the files outside `apps/`,
+its own folder and the folders of the apps it builds `FROM`. A run builds,
+tests and pushes only the apps whose published image lacks that hash.
+Application tests use the same wheels stored in the base. The database runs
+separately, so its version does not affect the image hash.
 
 The root [`VERSION`](VERSION) file specifies the release version in `MAJOR.MINOR.PATCH` format (for example, `1.0.0`), with no prefix or leading zeros.
 Update and commit this file for each release. A push to `main` publishes application images using that exact tag, for example `aperturedata/workflows-rag:1.0.11`. An SDK update from infra can rebuild affected images under the current release tag. Once the build and test jobs succeed, CI reports the version to infra.
