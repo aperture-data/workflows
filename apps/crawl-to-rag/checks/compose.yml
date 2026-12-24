@@ -11,7 +11,7 @@ services:
     pull_policy: never
     depends_on:
       - occipital
-      - http-proxy
+      - proxy
     volumes:
       - ../..:/apps:ro
     command: ['python', '/apps/crawl-to-rag/checks/test_constraints.py']

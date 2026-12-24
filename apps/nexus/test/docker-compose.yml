@@ -12,7 +12,7 @@ services:
 
   nexus:
     depends_on:
-      http-proxy:
+      proxy:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/nexus/health"]
@@ -21,7 +21,7 @@ services:
       start_period: 30s
       retries: 60
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin

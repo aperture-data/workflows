@@ -138,7 +138,7 @@ def db_connection():
     if APERTUREDB_KEY:
         return create_connector(key=APERTUREDB_KEY)
 
-    DB_HOST = os.getenv("DB_HOST", "http-proxy")
+    DB_HOST = os.getenv("DB_HOST", "proxy")
     DB_PORT = int(os.getenv("DB_PORT", "55555"))
     DB_USER = os.getenv("DB_USER", "admin")
     DB_PASS = os.getenv("DB_PASS", "admin")

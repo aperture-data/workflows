@@ -22,7 +22,7 @@ services:
             timeout: 1s
             retries: 60
 
-    http-proxy:
+    proxy:
         depends_on:
             lenz:
                 condition: service_healthy

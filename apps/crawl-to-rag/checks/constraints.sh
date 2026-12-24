@@ -13,7 +13,7 @@ cleanup() {
 }
 trap cleanup EXIT
 # Native clients verify the generated stack certificate.
-run_compose up -d http-proxy
-run_compose cp http-proxy:/etc/aperturedb/certificate/tls.crt "$certdir/ca.crt"
+run_compose up -d proxy
+run_compose cp proxy:/etc/aperturedb/certificate/tls.crt "$certdir/ca.crt"
 run_compose run --rm \
     -v "$certdir/ca.crt:/ca.crt:ro" -e CA_CERT=/ca.crt tests

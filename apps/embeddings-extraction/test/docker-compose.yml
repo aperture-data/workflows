@@ -29,11 +29,11 @@ services:
   seed:
     image: aperturedata/workflows-embeddings-extraction-tests:${VERSION:-latest}
     depends_on:
-      http-proxy:
+      proxy:
         condition: service_healthy
     working_dir: /app
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
@@ -50,7 +50,7 @@ services:
       tokenizer-contract:
         condition: service_completed_successfully
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
@@ -71,7 +71,7 @@ services:
       embeddings-extraction:
         condition: service_completed_successfully
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin

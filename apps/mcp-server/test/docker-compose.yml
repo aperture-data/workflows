@@ -17,11 +17,11 @@ services:
     depends_on:
       occipital:
         condition: service_healthy
-      http-proxy:
+      proxy:
         condition: service_healthy
     working_dir: /app
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
@@ -41,7 +41,7 @@ services:
       start_period: 20s
       retries: 60
     environment:
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin
@@ -65,7 +65,7 @@ services:
       MCP_PORT: 8000
       MCP_AUTH_TOKEN: test
       # ApertureDB connection (for resource tests)
-      DB_HOST: http-proxy
+      DB_HOST: proxy
       DB_PORT: 55555
       DB_USER: admin
       DB_PASS: admin

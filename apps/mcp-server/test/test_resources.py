@@ -28,7 +28,7 @@ def adb_client():
     def str_to_bool(s):
         return s.lower() in ["true", "1", "yes", "y"]
 
-    DB_HOST = os.getenv("DB_HOST", "http-proxy")
+    DB_HOST = os.getenv("DB_HOST", "proxy")
     DB_PORT = int(os.getenv("DB_PORT", "55555"))
     DB_USER = os.getenv("DB_USER", "admin")
     DB_PASS = os.getenv("DB_PASS", "admin")

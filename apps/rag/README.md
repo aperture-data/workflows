@@ -76,19 +76,17 @@ the file responses_openclip ViT-B-32 laion2b_s34b_b79k_TinyLlama-1.1B-Chat-v1.0.
 
 There is no scoring implemented yet.
 
-The db was prepared with the following docker invocations:
+For a manual run, follow the [build prerequisites](../../README.md#building-docker-images)
+and run these commands from the repository root.
 
-### crawl-website
-```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing  -e WF_LOG_LEVEL=INFO  -v ./input:/app/input aperturedata/workflows-crawl-website:latest
-```
-
-### text-extraction
-```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-extraction:latest
+```sh
+export DB_HOST=proxy DB_PORT=55555 DB_PASS=admin
+bash base/docker/build.sh
+./compose.sh -p rag-evaluation build crawl-website text-extraction text-embeddings rag
+./compose.sh -p rag-evaluation up -d rag
 ```
 
-### text-embeddings
-```
-bash ../build.sh  && docker run -it -p 8000:8000 -p 8080:8080 -p 8888:8888 --network garfield_default -e DB_PORT=55555 -e DB_HOST=http-proxy  -e CLEAN=true  -e DATASET=faces -e RUN_NAME=testing -e WF_OUTPUT=testing -e WF_INPUT=testing -e WF_LOG_LEVEL=INFO  -e WF_CLEAN=true -v ./input:/app/input aperturedata/workflows-text-embeddings:latest
-```
+Compose starts the crawler, text extraction and embedding jobs in order before
+starting RAG on port 8002. Each job connects to `proxy` over native TLS using
+the certificate mounted at `/ca/ca.crt`. Stop the stack with
+`./compose.sh -p rag-evaluation down`.
