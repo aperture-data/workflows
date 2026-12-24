@@ -62,13 +62,13 @@ erDiagram
     SegmentationRun ||--o{ Segment : segmentationRunHasSegment
     SegmentationSpec ||--o{ SegmentationRun : segmentationSpecHasRun
     CrawlDocument ||--o{ ImageText : documentHasImageText
-    SegmentationSpec ||--o{ ImageText : segmentationSpecHasInageText
-    SegmentationRun ||--o{ ImageText : segmentationRunHasInageText
+    SegmentationSpec ||--o{ ImageText : segmentationSpecHasImageText
+    SegmentationRun ||--o{ ImageText : segmentationRunHasImageText
     Image }o--o| ImageText : imageHasImageText
     CrawlDocument ||--o{ FullText : documentHasFullText
     FullText ||--|| Blob : fullTextHasBlob
     SegmentationSpec ||--o{ FullText : segmentationSpecHasFullText
-    SegmentationRun ||--o{ FullText : segmentationSpecHasFullText
+    SegmentationRun ||--o{ FullText : segmentationRunHasFullText
 ```
 
 ```mermaid
@@ -82,7 +82,7 @@ sequenceDiagram
         A->>W: crawl documents, blobs
     end
     loop For each webpage
-        W->>A: FindEntity (SegmentationSpec)<br/>FindEntity (CrawlDocument)<br/>AddEntity (Segment) / AddConnection ...<br/>AddEntity (ImageText) / AddConnection / FindImage / AddConnection...<br/>AddEntity (FullText) / AddBlob / AddConnection ...
+        W->>A: FindEntity (SegmentationSpec)<br/>FindEntity (CrawlDocument)<br/>AddEntity (Segment) / AddConnection ...<br/>FindImage / AddEntity (ImageText) / AddConnection / AddConnection...<br/>AddEntity (FullText) / AddBlob / AddConnection ...
     end
     W->>A: FindEntity (SegmentationSpec)<br/>AddEntity (SegmentationRun)<br/>FindEntity (Segment)<br/>AddConnection (segmentationRunHasSegment)<br/>FindEntity (ImageText)<br/>AddConnection (segmentationRunHasImageText)<br/>FindEntity (FullText)<br/>AddConnection (segmentationRunHasFullText)<br/>
 ```

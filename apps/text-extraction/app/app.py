@@ -58,8 +58,9 @@ def run_extraction_and_segmentation(args):
                 for segment in segmenter.segment(text_blocks):
                     io.create_segment(segment)
 
-            except Exception as e:
-                logger.exception(f"Failed to process document {doc.url}: {e}")
+            except Exception:
+                logger.exception("Failed to process document %s", doc.url)
+                raise
     logger.info("Done.")
 
 

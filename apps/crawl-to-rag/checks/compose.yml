@@ -9,6 +9,8 @@ services:
   tests:
     image: aperturedata/workflows-base:${VERSION:?Run the check via constraints.sh}
     pull_policy: never
+    environment:
+      PYTHONPATH: /apps/text-extraction/app
     depends_on:
       - occipital
       - proxy

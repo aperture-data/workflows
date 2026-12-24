@@ -34,6 +34,7 @@ class AperturedbIO:
             batch_size=batch_size,
             prolog=self._batcher_prolog)
         self.current_document = None
+        self._record_run = False
 
     def execute_query(self, query, blobs=None, success_statuses=(0,)):
         _, results, result_blobs = execute_query(
@@ -49,7 +50,8 @@ class AperturedbIO:
         if exc_type is not None:
             return
         self.batcher.flush()
-        self.create_run()
+        if self._record_run:
+            self.create_run()
 
     def _batcher_prolog(self) -> list[dict]:
         """Prolog function to create a new batch"""
@@ -59,12 +61,15 @@ class AperturedbIO:
                 "FindEntity": {
                     "with_class": SPEC_CLASS,
                     "constraints": ["$id", "==", {"json": self.spec_id}],
+                    "unique": True,
                     "_ref": "SPEC",
                 }
             },
             {
-                "FindBlob": {
+                "FindEntity": {
+                    "with_class": "CrawlDocument",
                     "constraints": ["$_uniqueid", "==", {"json": self.current_document.document_id}],
+                    "unique": True,
                     "_ref": "DOC",
                 }
             },
@@ -82,6 +87,7 @@ class AperturedbIO:
                 "FindEntity": {
                     "with_class": INPUT_SPEC_CLASS,
                     "constraints": ["$id", "==", {"json": self.crawl_spec_id}],
+                    "unique": True,
                     "_ref": 1,
                 }
             },
@@ -99,6 +105,7 @@ class AperturedbIO:
                     }
                 }
             }])
+        self._record_run = True
 
     def create_indexes(self) -> None:
         """Create indexes"""
@@ -166,11 +173,12 @@ class AperturedbIO:
         duration = (end_time - self.start_time).total_seconds()
         logger.info(f"Duration: {duration} seconds")
 
-        self.execute_query([
+        query = [
             {
                 "FindEntity": {
                     "with_class": SPEC_CLASS,
                     "constraints": ["$id", "==", {"json": self.spec_id}],
+                    "unique": True,
                     "_ref": 1,
                 },
             },
@@ -194,49 +202,26 @@ class AperturedbIO:
                     "_ref": 2,
                 },
             },
-            {
-                "FindEntity": {
-                    "with_class": "Segment",
+        ]
+        for entity, count in (("Segment", self.n_segments),
+                              ("ImageText", self.n_images),
+                              ("FullText", self.n_full_texts)):
+            if not count:
+                continue
+            ref = len(query) + 1
+            query.extend([
+                {"FindEntity": {
+                    "with_class": entity,
                     "constraints": ["$run_id", "==", {"json": self.run_id}],
-                    "_ref": 3,
-                },
-            },
-            {
-                "AddConnection": {
+                    "_ref": ref,
+                }},
+                {"AddConnection": {
                     "src": 2,
-                    "dst": 3,
-                    "class": "segmentationRunHasSegment",
-                }
-            },
-            {
-                "FindEntity": {
-                    "with_class": "ImageText",
-                    "constraints": ["$run_id", "==", {"json": self.run_id}],
-                    "_ref": 4,
-                },
-            },
-            {
-                "AddConnection": {
-                    "src": 2,
-                    "dst": 4,
-                    "class": "segmentationRunHasImageText",
-                }
-            },
-            {
-                "FindEntity": {
-                    "with_class": "FullTextBlock",
-                    "constraints": ["$run_id", "==", {"json": self.run_id}],
-                    "_ref": 5,
-                },
-            },
-            {
-                "AddConnection": {
-                    "src": 2,
-                    "dst": 5,
-                    "class": "segmentationRunHasImageText",
-                }
-            },
-        ])
+                    "dst": ref,
+                    "class": f"segmentationRunHas{entity}",
+                }},
+            ])
+        self.execute_query(query)
 
     def get_crawl_documents(self) -> Iterator[CrawlDocument]:
         """Retrieve crawled documents from ApertureDB that have not been segmented"""
@@ -316,16 +301,9 @@ class AperturedbIO:
 
     def set_document(self, crawl_document: CrawlDocument) -> None:
         """Set the current document for batch processing"""
+        # The batch prolog reads current_document when the batch is flushed.
+        self.batcher.flush()
         self.current_document = crawl_document
-        if not self.batcher.empty():
-            self.batcher.add([
-                {
-                    "FindBlob": {
-                        "constraints": ["$_uniqueid", "==", {"json": self.current_document.document_id}],
-                        "_ref": "DOC",
-                    }
-                },
-            ])
 
     def create_segment(self, segment: Segment) -> None:
         """Create a Segment document in ApertureDB, linked to the CrawlDocument and SegmentationSpec"""
@@ -369,6 +347,13 @@ class AperturedbIO:
         self.n_images += 1
         self.batcher.add([
             {
+                "FindImage": {
+                    "constraints": ["$url", "==", {"json": block.image_url}],
+                    "blobs": False,
+                    "_ref": "IMAGE",
+                }
+            },
+            {
                 "AddEntity": {
                     "class": "ImageText",
                     "properties": self._filter_null_properties({
@@ -382,9 +367,10 @@ class AperturedbIO:
                         "run_id": self.run_id,
                         **({"title": block.title} if block.title else {}),
                     }),
+                    # The image itself may be absent from the database.
                     "connect": {
-                        "ref": "DOC",
-                        "class": "documentHasImageText",
+                        "ref": "IMAGE",
+                        "class": "imageHasImageText",
                         "direction": "in",
                     },
                     "_ref": "TEMP",
@@ -398,16 +384,10 @@ class AperturedbIO:
                 }
             },
             {
-                "FindImage": {
-                    "constraints": ["$url", "==", {"json": block.image_url}],
-                    "_ref": "IMAGE",
-                }
-            },
-            {
                 "AddConnection": {
-                    "src": "IMAGE",
+                    "src": "DOC",
                     "dst": "TEMP",
-                    "class": "imageHasImageText",
+                    "class": "documentHasImageText",
                 }
             }
         ])

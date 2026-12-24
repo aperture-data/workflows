@@ -1,8 +1,12 @@
-"""Exercise source predicates and index definitions without ML downloads."""
+"""Exercise source predicates, indexes and segmentation without ML downloads."""
 import ast
 from pathlib import Path
 import time
 import os
+from unittest.mock import patch
+from uuid import uuid4
+from aperturedb_io import AperturedbIO
+from aperturedb_workflows.text_extraction.schema import CrawlDocument, FullTextBlock, ImageBlock
 from aperturedb.Constraints import predicate as make_predicate
 from aperturedb.Connector import Connector
 
@@ -11,6 +15,42 @@ def query(command):
     response, _ = db.query([command])
     assert db.last_query_ok(), response
     return response[0][next(iter(command))]
+
+
+def check_segmentation():
+    crawl, spec, run = (str(uuid4()) for _ in range(3))
+    query({'AddEntity': {'class': 'CrawlSpec', 'properties': {'id': crawl}}})
+    with patch('aperturedb_io.create_connector', return_value=db):
+        io = AperturedbIO(crawl, spec, run)
+    with io:
+        io.create_spec()
+        for url in ('first', 'second'):
+            query({'AddEntity': {'class': 'CrawlDocument', 'properties': {'url': url, 'spec_id': crawl}}})
+            result = query({'FindEntity': {'with_class': 'CrawlDocument', 'uniqueids': True,
+                                           'constraints': ['$url', '==', url]}})
+            doc = CrawlDocument(result['entities'][0]['_uniqueid'], url, 'text/plain', b'')
+            io.set_document(doc)
+            io.create_full_text_block(FullTextBlock(url))
+        # Store the caption even when the image itself was not crawled.
+        io.create_image_block(ImageBlock('missing.png', alt_text='Caption'))
+
+    def linked(source, prop, value, edge, target):
+        response, _ = io.execute_query([
+            {'FindEntity': {'with_class': source, 'constraints': ['$' + prop, '==', value],
+                            'unique': True, '_ref': 1}},
+            {'FindEntity': {'with_class': target, 'is_connected_to': {
+                'ref': 1, 'connection_class': edge, 'direction': 'out'},
+                'results': {'list': ['url', 'text']}}},
+        ])
+        return response[1]['FindEntity']['entities']
+
+    for url in ('first', 'second'):
+        texts = linked('CrawlDocument', 'url', url, 'documentHasFullText', 'FullText')
+        assert [t['url'] for t in texts] == [url], texts
+    texts = linked('SegmentationRun', 'id', run, 'segmentationRunHasFullText', 'FullText')
+    assert sorted(t['url'] for t in texts) == ['first', 'second'], texts
+    captions = linked('SegmentationRun', 'id', run, 'segmentationRunHasImageText', 'ImageText')
+    assert [c['text'] for c in captions] == ['Caption'], captions
 
 
 def deprecations():
@@ -107,6 +147,7 @@ try:
                     checked += 1
     assert checked > 0
     assert indexes_checked == 16, indexes_checked
+    check_segmentation()
     assert deprecations() == before, 'Queries emitted deprecated syntax metrics'
     print(f'PASS: {checked} source predicates and {indexes_checked} index definitions without deprecation increments')
 finally:
