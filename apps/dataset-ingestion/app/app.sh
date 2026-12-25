@@ -55,7 +55,7 @@ build_coco() {
     APP="Dataset ingest (coco)"
     update_phases
 
-    adb utils log --level INFO "${APP}: Start"
+    echo "${APP}: Start"
 
     date
     echo "Downloading val data..."
@@ -73,7 +73,7 @@ build_coco() {
 
 
     date
-    adb utils log --level INFO "${APP}: Loading begins"
+    echo "${APP}: Loading begins"
     echo "loading data..."
     python3 ingestion_demo_trial.py -R /app/input -C $CLEAN -B $BATCH_SIZE -W $NUM_WORKERS -S $SAMPLE_COUNT -T $INCLUDE_TRAIN
 
@@ -85,7 +85,7 @@ build_coco() {
 
     date
     echo "All Done. Bye."
-    adb utils log --level INFO "{$APP}: Successful completion"
+    echo "${APP}: Successful completion"
 }
 
 
@@ -123,7 +123,7 @@ build_faces() {
     unzip -o -q ../CelebAMask-HQ.zip
     cd -
 
-    adb utils log --level INFO "${APP} faces: Generating CelebA dataset"
+    echo "${APP} faces: Generating CelebA dataset"
 
     #Extract the embeddings
     echo "Extracting embeddings"
@@ -135,9 +135,9 @@ build_faces() {
     cd /app/build_faces
     wf-status --completed 100
     # Ingest the CSV files
-    adb utils log --level INFO "${APP}: Loading faces dataset"
+    echo "${APP}: Loading faces dataset"
     wf-log-processor 'bash load.sh'
-    adb utils log --level INFO "${APP}: Successful completion"
+    echo "${APP}: Successful completion"
 }
 
 case ${DATASET} in
